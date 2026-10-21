@@ -23,6 +23,13 @@ Reason:
 * access is protected with `${TRAEFIK_AUTH_MIDDLEWARE}`
 * Syncthing device sync and discovery still require real host ports
 
+## Routing
+
+* public: `https://syncthing.${PUBLIC_DOMAIN}`
+* local: `https://syncthing.${LOCAL_DOMAIN}`
+
+Both web routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
+
 ---
 
 ## Storage

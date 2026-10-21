@@ -9,5 +9,16 @@
       "midi",
       "transcription"
     ]
+  },
+  "transkun.int.timopoly.com": {
+    "name": "Transkun",
+    "description": "Audio-to-MIDI transcription service",
+    "category": "Audio",
+    "icon": "music",
+    "order": 110,
+    "tags": [
+      "midi",
+      "transcription"
+    ]
   }
 }

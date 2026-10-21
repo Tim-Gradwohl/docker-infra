@@ -31,22 +31,22 @@ services:
       # Web UI (8384) routed via Traefik (no host port published for UI)
       - traefik.http.services.syncthing.loadbalancer.server.port=8384
 
-      # Router
-      - traefik.http.routers.syncthing.rule=Host(`syncthing.${BASE_DOMAIN}`)           
-      # http  
-      # - traefik.http.routers.syncthing.entrypoints=web
-      # https
-      - traefik.http.routers.syncthing.entrypoints=websecure
-      - traefik.http.routers.syncthing.tls=true
-      - traefik.http.routers.syncthing.tls.certresolver=cloudflare
+      # Public route (HTTPS + Authentik)
+      - traefik.http.routers.syncthing-public.rule=Host(`syncthing.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.syncthing-public.entrypoints=websecure
+      - traefik.http.routers.syncthing-public.tls=true
+      - traefik.http.routers.syncthing-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.syncthing-public.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.syncthing-public.service=syncthing
 
-      #authentik password secure
-      - traefik.http.routers.syncthing.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
+      # Local route (HTTPS + Authentik)
+      - traefik.http.routers.syncthing-local.rule=Host(`syncthing.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.syncthing-local.entrypoints=websecure
+      - traefik.http.routers.syncthing-local.tls=true
+      - traefik.http.routers.syncthing-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.syncthing-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.syncthing-local.service=syncthing
 
-
-      # Optional (recommended): LAN-only access like your dashboard model.
-      # This assumes you already have (or will add) an allowlist middleware in file provider.
-      # - traefik.http.routers.syncthing.middlewares=lan-allowlist@file
 
     restart: unless-stopped
 

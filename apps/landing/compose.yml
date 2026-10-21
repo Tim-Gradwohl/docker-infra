@@ -14,11 +14,25 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.landing.rule=Host(`www.timopoly.com`)
-      - traefik.http.routers.landing.entrypoints=websecure
-      - traefik.http.routers.landing.tls=true
+
+      # Public route (HTTPS + Authentik)
+      - traefik.http.routers.landing-public.rule=Host(`www.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.landing-public.entrypoints=websecure
+      - traefik.http.routers.landing-public.tls=true
+      - traefik.http.routers.landing-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.landing-public.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.landing-public.service=landing
+
+      # Local route (HTTPS + Authentik)
+      - traefik.http.routers.landing-local.rule=Host(`www.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.landing-local.entrypoints=websecure
+      - traefik.http.routers.landing-local.tls=true
+      - traefik.http.routers.landing-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.landing-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.landing-local.service=landing
+
+      # Shared landing backend
       - traefik.http.services.landing.loadbalancer.server.port=80
-      - traefik.http.routers.landing.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
 
 networks:
   proxy:

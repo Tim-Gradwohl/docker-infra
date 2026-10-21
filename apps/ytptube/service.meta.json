@@ -9,5 +9,16 @@
       "youtube",
       "downloads"
     ]
+  },
+  "ytptube.int.timopoly.com": {
+    "name": "YTPTube",
+    "description": "Browser-based YouTube downloader",
+    "category": "Media",
+    "icon": "download",
+    "order": 140,
+    "tags": [
+      "youtube",
+      "downloads"
+    ]
   }
 }

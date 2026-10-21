@@ -34,8 +34,8 @@ services:
       AUTHENTIK_POSTGRESQL__NAME: authentik
       AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_POSTGRES_PASSWORD:?set in shared/.env.secrets}
 
-      AUTHENTIK_HOST: https://auth.${BASE_DOMAIN}
-      AUTHENTIK_HOST_BROWSER: https://auth.${BASE_DOMAIN}
+      AUTHENTIK_HOST: https://auth.${PUBLIC_DOMAIN}
+      AUTHENTIK_HOST_BROWSER: https://auth.${PUBLIC_DOMAIN}
       AUTHENTIK_LISTEN__HTTP: 0.0.0.0:9000
       AUTHENTIK_LISTEN__HTTPS: 0.0.0.0:9443
       AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
@@ -51,7 +51,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.authentik.rule=Host(`auth.${BASE_DOMAIN}`)
+      - traefik.http.routers.authentik.rule=Host(`auth.${PUBLIC_DOMAIN}`)
       #http
       #- traefik.http.routers.authentik.entrypoints=web
       #https
@@ -76,8 +76,8 @@ services:
       AUTHENTIK_POSTGRESQL__NAME: authentik
       AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_POSTGRES_PASSWORD:?set in shared/.env.secrets}
       
-      AUTHENTIK_HOST: https://auth.${BASE_DOMAIN}
-      AUTHENTIK_HOST_BROWSER: https://auth.${BASE_DOMAIN}
+      AUTHENTIK_HOST: https://auth.${PUBLIC_DOMAIN}
+      AUTHENTIK_HOST_BROWSER: https://auth.${PUBLIC_DOMAIN}
 
       
       AUTHENTIK_LISTEN__HTTP: 0.0.0.0:9000
@@ -103,7 +103,7 @@ services:
       AUTHENTIK_HOST: http://authentik-server:9000
 
       # Public URL the browser can reach ✅ (THIS IS THE FIX)
-      AUTHENTIK_HOST_BROWSER: https://auth.${BASE_DOMAIN}
+      AUTHENTIK_HOST_BROWSER: https://auth.${PUBLIC_DOMAIN}
 
       AUTHENTIK_INSECURE: "true"
       AUTHENTIK_TOKEN: ${AUTHENTIK_OUTPOST_TOKEN:-}
@@ -115,7 +115,7 @@ services:
       - traefik.docker.network=proxy
 
       # ✅ Route ONLY the outpost paths on auth.<domain> to authentik_proxy
-      - traefik.http.routers.authentik-outpost.rule=Host(`auth.${BASE_DOMAIN}`) && PathPrefix(`/outpost.goauthentik.io/`)
+      - traefik.http.routers.authentik-outpost.rule=Host(`auth.${PUBLIC_DOMAIN}`) && PathPrefix(`/outpost.goauthentik.io/`)
       - traefik.http.routers.authentik-outpost.entrypoints=websecure
       - traefik.http.routers.authentik-outpost.tls=true
       - traefik.http.routers.authentik-outpost.priority=200

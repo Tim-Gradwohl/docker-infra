@@ -42,13 +42,16 @@ Defined via Traefik labels on `immich_server`.
 Example:
 
 ```text
-Host(photos.${BASE_DOMAIN})
+Host(photos.${PUBLIC_DOMAIN})
+Host(photos.${LOCAL_DOMAIN})
 ```
 
 Access:
 
-* LAN: http://photos.${BASE_DOMAIN}
-* WAN (if enabled via Cloudflare): https://photos.${BASE_DOMAIN}
+* public: https://photos.${PUBLIC_DOMAIN}
+* local: https://photos.${LOCAL_DOMAIN}
+
+Both routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
 
 ---
 
@@ -114,7 +117,7 @@ stack logs immich
 
 ## Temporary Changes (known)
 
-* Authentik middleware may be disabled temporarily for testing
+* Authentik middleware must be re-enabled after temporary testing changes
 
 Check:
 

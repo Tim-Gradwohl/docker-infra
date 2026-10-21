@@ -16,14 +16,14 @@ Configured libraries:
 
 ## Stack Class
 
-Public app.
+Public/local app.
 
 Reason:
 
 * routed through Traefik on `proxy`
 * protected with `${TRAEFIK_AUTH_MIDDLEWARE}`
 * no direct HTTP port exposure
-* intended for public hostname routing on `${BASE_DOMAIN}`
+* routed on both `${PUBLIC_DOMAIN}` and `${LOCAL_DOMAIN}`
 
 ---
 
@@ -41,7 +41,8 @@ Image:
 
 Access:
 
-* `https://${APP_HOST}.${BASE_DOMAIN}`
+* `https://${APP_HOST}.${PUBLIC_DOMAIN}`
+* `https://${APP_HOST}.${LOCAL_DOMAIN}`
 
 Traefik forwards traffic to container port `8096`.
 

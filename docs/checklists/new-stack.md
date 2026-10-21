@@ -62,9 +62,6 @@ Expected minimum files:
 
 - `compose.yml`
 - `README.md`
-
-For public stacks, also create:
-
 - `service.meta.json`
 
 Add a local `.env` only if the stack truly has stack-specific variables.
@@ -92,6 +89,13 @@ Typical local values:
 ```dotenv
 APP_ID=myapp
 APP_HOST=myapp
+```
+
+Shared domain values come from `shared/.env.global`:
+
+```dotenv
+PUBLIC_DOMAIN=example.com
+LOCAL_DOMAIN=int.example.com
 ```
 
 Rules:
@@ -139,7 +143,7 @@ For backend/internal services:
 
 ## 7. Apply the right network model
 
-### Public or LAN-routed stack
+### Public/local or LAN-routed stack
 
 Verify:
 
@@ -163,10 +167,14 @@ Verify:
 Verify:
 
 - explicit `Host()` rule
+- separate public and local routers when both hostnames are exposed
+- both routers target the same shared service
 - `entrypoints=websecure`
 - `tls=true`
 - correct certresolver
 - correct shared auth middleware, unless explicitly exempted
+
+A local hostname is not inherently LAN-restricted. Use `lan-only@file` only when the route is intentionally restricted to local networks.
 
 ### LAN-only app
 
@@ -242,7 +250,7 @@ Minimum README content:
 - stack class: public / LAN-only / internal-only
 - main services
 - required env variables
-- exposed hostname, if any
+- exposed public and local hostnames, if any
 - storage/volume layout
 - dependencies
 - any exceptions to repo policy
@@ -271,21 +279,30 @@ Exceptions:
 
 ---
 
-## 12b. Add service catalog metadata for public stacks
+## 12b. Add service catalog metadata for every app stack
 
-If the stack is a public app, create:
+After `compose.yml` exists, run:
+
+```bash
+stack meta <stack>
+```
+
+This creates or fills metadata from every routed hostname in the rendered Compose file. It writes:
 
 ```text
 apps/<stack>/service.meta.json
 ```
 
-This file is required for public stacks so landing and other service-catalog consumers have stable human-facing metadata.
+Edit the generated placeholder fields before validating. The file is required for every app stack so catalog consumers have stable human-facing metadata. Include one entry for each routed hostname, whether public or local. Use `{}` when the stack exposes no routed hostname.
+
+Local hostname entries do not publish the app to the landing catalog. Landing only lists public hostnames discovered from Cloudflare tunnel ingress.
 
 Use the canonical template in `docs/policies/compose-contract.md` under **Service catalog metadata contract**. Minimum required fields are `name`, `description`, `icon`, `category`, `order`, and `tags`; `notes` is optional.
 
 Verify:
 
 - hostname key matches the intended published hostname exactly
+- both public and local routed hostnames are included when both are exposed
 - `name` is the human display name
 - `description` is concise
 - `order` is intentional
@@ -341,7 +358,7 @@ Do not treat raw `docker compose` as the default deployment path.
 ### Public app
 
 Verify:
-- hostname resolves as intended
+- public and local hostnames resolve as intended
 - HTTPS works
 - route loads through Traefik
 - auth works if enabled

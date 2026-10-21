@@ -25,7 +25,8 @@ Rules:
 Defined via Traefik labels.
 
 Example:
-    Host(tv.${BASE_DOMAIN})
+    Host(tv.${PUBLIC_DOMAIN})
+    Host(tv.${LOCAL_DOMAIN})
 
 ## Service Port
 Internal container port:
@@ -45,7 +46,7 @@ Contains:
 When using Cloudflare Tunnel with HTTPS origin to Traefik:
 
 - Service: `https://gateway_traefik:443`
-- Origin Server Name: `tv.${BASE_DOMAIN}`
+- Origin Server Name: `tv.${PUBLIC_DOMAIN}`
 - Match SNI to Host: `ON`
 - No TLS Verify: `OFF`
 

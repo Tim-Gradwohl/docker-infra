@@ -28,22 +28,25 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.qbittorrentvpn.priority=10000
-      - traefik.http.routers.qbittorrentvpn.service=qbittorrentvpn-svc
       - traefik.http.services.qbittorrentvpn-svc.loadbalancer.server.port=8080
 
-      # Router
-      - traefik.http.routers.qbittorrentvpn.rule=Host(`qbittorrent.${BASE_DOMAIN}`)
-           
-      # http  
-      #- traefik.http.routers.qbittorrentvpn.entrypoints=web 
-      # https
-      - traefik.http.routers.qbittorrentvpn.entrypoints=websecure
-      - traefik.http.routers.qbittorrentvpn.tls=true
-      - traefik.http.routers.qbittorrentvpn.tls.certresolver=cloudflare
+      # Public route (HTTPS + Authentik)
+      - traefik.http.routers.qbittorrentvpn-public.priority=10000
+      - traefik.http.routers.qbittorrentvpn-public.rule=Host(`qbittorrent.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.qbittorrentvpn-public.entrypoints=websecure
+      - traefik.http.routers.qbittorrentvpn-public.tls=true
+      - traefik.http.routers.qbittorrentvpn-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.qbittorrentvpn-public.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.qbittorrentvpn-public.service=qbittorrentvpn-svc
 
-      #authentik password secure
-      - traefik.http.routers.qbittorrentvpn.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
+      # Local route (HTTPS + Authentik)
+      - traefik.http.routers.qbittorrentvpn-local.priority=10000
+      - traefik.http.routers.qbittorrentvpn-local.rule=Host(`qbittorrent.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.qbittorrentvpn-local.entrypoints=websecure
+      - traefik.http.routers.qbittorrentvpn-local.tls=true
+      - traefik.http.routers.qbittorrentvpn-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.qbittorrentvpn-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.qbittorrentvpn-local.service=qbittorrentvpn-svc
 
     restart: unless-stopped
 

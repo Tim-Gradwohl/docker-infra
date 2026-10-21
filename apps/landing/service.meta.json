@@ -8,5 +8,15 @@
     "tags": [
       "landing"
     ]
+  },
+  "www.int.timopoly.com": {
+    "name": "Timopoly",
+    "description": "Service index",
+    "category": "Portal",
+    "icon": "home",
+    "order": 0,
+    "tags": [
+      "landing"
+    ]
   }
 }

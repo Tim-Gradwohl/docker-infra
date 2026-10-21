@@ -97,8 +97,8 @@ These are safe to reference broadly and are expected to be stable across stacks.
 
 Typical examples:
 - `TZ`
-- `BASE_DOMAIN`
-- `LAN_DOMAIN`
+- `PUBLIC_DOMAIN`
+- `LOCAL_DOMAIN`
 - `TRAEFIK_CERTRESOLVER`
 - `TRAEFIK_AUTH_MIDDLEWARE`
 
@@ -194,8 +194,8 @@ Preferred patterns:
 
 - `APP_ID`
 - `APP_HOST`
-- `BASE_DOMAIN`
-- `LAN_DOMAIN`
+- `PUBLIC_DOMAIN`
+- `LOCAL_DOMAIN`
 - `TRAEFIK_CERTRESOLVER`
 - `TRAEFIK_AUTH_MIDDLEWARE`
 
@@ -216,7 +216,7 @@ Use variables for stack identity and routing identity where appropriate.
 
 Examples:
 - `name: ${APP_ID}`
-- `Host(`${APP_HOST}.${BASE_DOMAIN}`)`
+- `Host(`${APP_HOST}.${PUBLIC_DOMAIN}`)`
 
 ### Rule 2 — Do not hardcode secrets
 
@@ -417,8 +417,8 @@ services:
 
 ```dotenv
 TZ=Europe/Berlin
-BASE_DOMAIN=example.com
-LAN_DOMAIN=lan.example
+PUBLIC_DOMAIN=example.com
+LOCAL_DOMAIN=int.example.com
 TRAEFIK_CERTRESOLVER=cloudflare
 TRAEFIK_AUTH_MIDDLEWARE=authentik@file
 ```

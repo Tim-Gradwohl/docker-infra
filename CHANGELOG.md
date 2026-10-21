@@ -14,6 +14,32 @@
 - Do not include full procedures, incident reports, or trivial formatting changes.
 - Use only the sections that apply: `Added`, `Changed`, `Fixed`, `Removed`, `Notes`.
 
+## 3.9.80 Public/Local Domain Split And Metadata Scaffolding
+
+### Added
+- `stack meta <stack|all>` and `bin/generate-service-meta` create or fill `service.meta.json` from every routed hostname in rendered Compose config
+
+### Changed
+- shared domain variables are now `PUBLIC_DOMAIN` and `LOCAL_DOMAIN`; `LOCAL_DOMAIN` is `int.timopoly.com`
+- the new-app template uses separate public and local HTTPS routers, shared auth, and one shared backend service
+- all routed app stacks now publish matching local HTTPS routes and metadata entries alongside their public routes
+- the landing catalog remains limited to public hostnames discovered from Cloudflare tunnel ingress; local-only metadata is stored but not listed
+
+### Fixed
+- AdGuard and Traefik dashboard routers now apply both their LAN middleware and Authentik instead of one label overriding the other
+- Immich now applies the shared Authentik middleware on both public and local routes
+- Gitea keeps app-managed authentication on both routes so non-interactive Git clients can clone and push
+- Nextcloud trusts both its public and local hostnames and no longer forces requests from the local hostname back to the public hostname
+- the Authentik error redirect in `gateway/dynamic/authentik.yml` is literal because Traefik's file provider does not interpolate environment variables
+- recovery Compose snapshots and the landing page no longer rely on removed or hardcoded domain names
+
+### Removed
+- the unused hardcoded `apps/landing/site/services.json` fallback
+
+### Notes
+- local routes are alternate HTTPS hostnames, not IP-restricted routes; `lan-only@file` remains available for intentionally LAN-only apps
+- deploying the gateway changes requires recreating `gateway`; the middleware label fixes also require recreating `adguardhome`
+
 ## 3.9.79 Add Home Assistant Stack
 
 ### Added

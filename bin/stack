@@ -41,6 +41,7 @@ Usage:
 Commands:
   cd         Print the stack directory for shell wrappers
   config     Validate/print resolved compose
+  meta       Create or fill service.meta.json from rendered routes
   validate   Validate compose render and repo policy
   up         Deploy (up -d by default)
   down       Stop/remove stack
@@ -61,6 +62,8 @@ Examples:
   stack list
   stack cd immich
   stack config gateway
+  stack meta immich
+  stack meta all
   stack validate gateway
   stack validate all
   stack up gateway
@@ -305,6 +308,24 @@ compose() {
   args+=("$@")
 
   "${args[@]}"
+}
+
+meta_one() {
+  local s="$1"
+  local stack_dir meta_file rendered
+
+  if [[ "${s}" == "gateway" ]]; then
+    echo "Skipping gateway: service catalog metadata is only required for app stacks"
+    return 0
+  fi
+
+  need_files "${s}"
+
+  stack_dir="$(dirname "${STACKS[$s]}")"
+  meta_file="${stack_dir}/service.meta.json"
+  rendered="$(compose "${s}" config --format json)"
+
+  printf '%s\n' "${rendered}" | "${ROOT}/bin/generate-service-meta" "${s}" "${meta_file}"
 }
 
 backup_one() {
@@ -637,6 +658,7 @@ run_one() {
   case "${cmd}" in
     cd)      stack_dir_path "${s}" ;;
     config)  compose "${s}" config ;;
+    meta)    meta_one "${s}" ;;
     validate)
       compose "${s}" config >/dev/null
       "${ROOT}/bin/validate-compose-policy.sh" "${STACKS[$s]}"

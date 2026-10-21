@@ -58,9 +58,19 @@ Add:
 - `compose.yml`
 - `.env` (if needed)
 - `README.md`
-- `service.meta.json` (required public catalog metadata)
+- `service.meta.json` (required app catalog metadata)
 
-Use the **Public web app template** from `docs/policies/compose-contract.md`.
+Use the **Public + local web app template** from `docs/policies/compose-contract.md`.
+
+`service.meta.json` records metadata for both hostnames, but the landing catalog only publishes public hostnames present in Cloudflare tunnel ingress. A local-only entry does not make an app appear on landing.
+
+Create or fill the file after the Compose file is ready:
+
+```bash
+stack meta <stack>
+```
+
+Review the generated placeholder fields before validating the stack.
 
 ---
 
@@ -75,7 +85,8 @@ APP_HOST=<subdomain>
 
 Ensure global values exist:
 
-- `BASE_DOMAIN`
+- `PUBLIC_DOMAIN`
+- `LOCAL_DOMAIN`
 - `TRAEFIK_AUTH_MIDDLEWARE`
 - `TRAEFIK_CERTRESOLVER`
 
@@ -89,11 +100,14 @@ Verify labels on routed service:
 
 - `traefik.enable=true`
 - `traefik.docker.network=proxy`
-- correct `Host()` rule
+- public `Host()` rule using `PUBLIC_DOMAIN`
+- local `Host()` rule using `LOCAL_DOMAIN`
+- separate public and local router names
 - `entrypoints=websecure`
 - `tls=true`
 - correct certresolver
 - shared auth middleware (unless a documented exemption applies)
+- both routers target the shared `${APP_ID}` service
 
 Ensure:
 - service is attached to `proxy`
@@ -166,7 +180,8 @@ If DNS works but service does not:
 Open:
 
 ```
-https://<APP_HOST>.<BASE_DOMAIN>
+https://<APP_HOST>.<PUBLIC_DOMAIN>
+https://<APP_HOST>.<LOCAL_DOMAIN>
 ```
 
 Check:
@@ -270,10 +285,11 @@ A public app is complete when:
 
 - reachable via HTTPS
 - correctly routed via Traefik
+- public and local hostnames both resolve and load
 - auth works (unless a documented exemption applies)
 - no direct port exposure
 - follows compose contract
-- `service.meta.json` exists and is keyed by the exact published hostname
+- `service.meta.json` exists and is keyed by every exact public and local routed hostname
 - documentation is updated
 
 ---

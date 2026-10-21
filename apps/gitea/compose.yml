@@ -10,8 +10,8 @@ services:
       - USER_GID=1000
 
       # Gitea app config
-      - GITEA__server__DOMAIN=gitea.${BASE_DOMAIN}
-      - GITEA__server__ROOT_URL=http://gitea.${BASE_DOMAIN}/
+      - GITEA__server__DOMAIN=gitea.${PUBLIC_DOMAIN}
+      - GITEA__server__ROOT_URL=http://gitea.${PUBLIC_DOMAIN}/
       - GITEA__server__HTTP_PORT=3000
 
       # Disable SSH for now (HTTP(S) Git only)
@@ -32,27 +32,23 @@ services:
       - traefik.enable=true
       - traefik.docker.network=proxy
 
-      # Router
-      - traefik.http.routers.gitea.rule=Host(`gitea.${BASE_DOMAIN}`)
-      - traefik.http.routers.gitea.service=gitea
-      
-      # http  
-      #- traefik.http.routers.gitea.entrypoints=web
-      # https
-      - traefik.http.routers.gitea.entrypoints=websecure
-      - traefik.http.routers.gitea.tls=true
-      - traefik.http.routers.gitea.tls.certresolver=cloudflare
-    
-      #authentik password secure
-      # - traefik.http.routers.gitea.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
+      # Public route (HTTPS; Gitea-managed authentication)
+      - traefik.http.routers.gitea-public.rule=Host(`gitea.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.gitea-public.entrypoints=websecure
+      - traefik.http.routers.gitea-public.tls=true
+      - traefik.http.routers.gitea-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.gitea-public.service=gitea
+
+      # Local route (HTTPS; Gitea-managed authentication)
+      - traefik.http.routers.gitea-local.rule=Host(`gitea.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.gitea-local.entrypoints=websecure
+      - traefik.http.routers.gitea-local.tls=true
+      - traefik.http.routers.gitea-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.gitea-local.service=gitea
 
 
       # Service -> container port
       - traefik.http.services.gitea.loadbalancer.server.port=3000
-
-      # Recommended hardening (since WAN :80 is forwarded):
-      # Uncomment once you have these middlewares in file provider.
-      #- traefik.http.routers.gitea.middlewares=lan-allowlist@file,auth-basic@file
 
 volumes:
   gitea_data:

@@ -91,7 +91,7 @@ resolve_template() {
   printf '%s' "$template"
 }
 
-collect_public_hostnames() {
+collect_routed_hostnames() {
   local file="$1"
   local stack_dir stack_env_file line host_raw resolved
   local -n host_ref="$2"
@@ -106,11 +106,12 @@ collect_public_hostnames() {
     host_raw="${BASH_REMATCH[1]}"
 
     if ! resolved="$(resolve_template "$host_raw" stack_env)"; then
-      fail "$file has an unresolved public hostname template: $host_raw"
+      fail "$file has an unresolved hostname template: $host_raw"
       continue
     fi
 
     [[ -n "$resolved" ]] || continue
+
     host_ref["$resolved"]=1
   done < <(grep -E 'traefik\.http\.routers\..*rule=.*Host\(' "$file" | grep -v '^[[:space:]]*#' || true)
 }
@@ -121,9 +122,7 @@ validate_service_metadata() {
   local -A expected_hosts=()
   local -A metadata_hosts=()
 
-  collect_public_hostnames "$file" expected_hosts
-
-  [[ "${#expected_hosts[@]}" -gt 0 ]] || return 0
+  collect_routed_hostnames "$file" expected_hosts
 
   stack_dir="$(dirname "$file")"
 
@@ -134,7 +133,7 @@ validate_service_metadata() {
   meta_file="$stack_dir/service.meta.json"
 
   if [[ ! -f "$meta_file" ]]; then
-    fail "$file is a public stack but $meta_file is missing"
+    fail "$file is an app stack but $meta_file is missing (run: stack meta $(basename "$stack_dir"))"
     return 0
   fi
 
@@ -150,7 +149,7 @@ validate_service_metadata() {
 
   for host in "${!expected_hosts[@]}"; do
     if [[ -z "${metadata_hosts[$host]:-}" ]]; then
-      fail "$meta_file is missing metadata for public hostname $host"
+      fail "$meta_file is missing metadata for routed hostname $host (run: stack meta $(basename "$stack_dir"))"
     fi
   done
 
@@ -159,6 +158,24 @@ validate_service_metadata() {
       fail "$meta_file contains stale metadata for hostname $meta_host"
     fi
   done
+}
+
+validate_dynamic_gateway_config() {
+  local auth_file="$ROOT_DIR/gateway/dynamic/authentik.yml"
+  local public_domain="${SHARED_ENV[PUBLIC_DOMAIN]:-}"
+
+  [[ -f "$auth_file" ]] || return 0
+
+  if [[ -z "$public_domain" ]]; then
+    fail "shared/.env.global must define PUBLIC_DOMAIN"
+    return 0
+  fi
+
+  if grep -Fq 'auth.${PUBLIC_DOMAIN}' "$auth_file"; then
+    fail "$auth_file must not rely on environment interpolation; the Traefik file provider does not expand variables"
+  elif ! grep -Fq "https://auth.${public_domain}/" "$auth_file"; then
+    fail "$auth_file must use https://auth.${public_domain}/ for the Authentik error redirect"
+  fi
 }
 
 
@@ -275,6 +292,7 @@ main() {
   FAILED=0
 
   parse_env_file "$ROOT_DIR/shared/.env.global" SHARED_ENV
+  validate_dynamic_gateway_config
 
   if [[ "$#" -eq 0 ]]; then
     mapfile -t files < <(find_compose_files "$ROOT_DIR")

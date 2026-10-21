@@ -27,7 +27,7 @@ Read in this order:
 7. target stack files:
    * `apps/<stack>/compose.yml`
    * `apps/<stack>/README.md`
-   * `apps/<stack>/service.meta.json` for public stacks
+   * `apps/<stack>/service.meta.json`
 8. `gateway/README.md` if routing, auth, or ingress is involved
 9. relevant runbooks under `docs/runbooks/`
 10. `ai-context.md` for supplemental orientation only
@@ -70,7 +70,7 @@ For a specific stack:
 
 1. read `apps/<stack>/compose.yml`
 2. read `apps/<stack>/README.md` if present
-3. read `apps/<stack>/service.meta.json` if the stack is public and the file exists
+3. read `apps/<stack>/service.meta.json`
 4. classify it as:
    * public app
    * LAN-only app
@@ -82,7 +82,7 @@ For a specific stack:
    * middleware
    * required env vars
    * dependencies
-    * service metadata coverage for public hostnames
+   * service metadata coverage for every routed hostname
 6. check `docs/reference/known-exceptions.md` before treating unusual patterns as policy violations
 
 Do not infer behavior from directory name alone.
@@ -178,6 +178,6 @@ Before making a non-trivial change, you should know:
 * whether it is public, LAN-only, or internal-only
 * which env vars are required
 * which services are dependencies
-* whether a public stack has `service.meta.json` coverage for its published hostnames
+* whether the stack has `service.meta.json` coverage for every routed hostname, public and local
 * whether any exception is already documented in `docs/reference/known-exceptions.md`
 * whether any remaining mismatch is actual drift

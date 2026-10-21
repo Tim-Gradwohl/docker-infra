@@ -9,5 +9,16 @@
       "midi",
       "conversion"
     ]
+  },
+  "yt2midi-v3.int.timopoly.com": {
+    "name": "YT2MIDI",
+    "description": "Convert YouTube audio into MIDI",
+    "category": "Audio",
+    "icon": "music",
+    "order": 50,
+    "tags": [
+      "midi",
+      "conversion"
+    ]
   }
 }

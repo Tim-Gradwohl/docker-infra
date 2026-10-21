@@ -35,7 +35,8 @@ Image:
 
 Access:
 
-* `https://${APP_HOST}.${BASE_DOMAIN}`
+* `https://${APP_HOST}.${PUBLIC_DOMAIN}`
+* `https://${APP_HOST}.${LOCAL_DOMAIN}`
 
 Traefik forwards traffic to container port `8123`.
 

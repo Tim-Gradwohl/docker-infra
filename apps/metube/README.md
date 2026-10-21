@@ -41,13 +41,16 @@ Defined via Traefik labels.
 Example:
 
 ```text id="u7d6ac"
-Host(metube.${BASE_DOMAIN})
+Host(metube.${PUBLIC_DOMAIN})
+Host(metube.${LOCAL_DOMAIN})
 ```
 
 Access:
 
-* LAN: http://metube.${BASE_DOMAIN}
-* WAN (if enabled): https://metube.${BASE_DOMAIN}
+* public: https://metube.${PUBLIC_DOMAIN}
+* local: https://metube.${LOCAL_DOMAIN}
+
+Both routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
 
 ---
 
@@ -102,16 +105,7 @@ stack logs metube
 
 ## Security
 
-Recommended:
-
-* apply LAN-only middleware if not needed externally
-* optionally protect with Authentik
-
-Example:
-
-```text id="h8x4rj"
-${TRAEFIK_AUTH_MIDDLEWARE}
-```
+Both routes use the shared Authentik middleware. Add an IP allowlist middleware when the app must be restricted further.
 
 ---
 

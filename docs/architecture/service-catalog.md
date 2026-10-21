@@ -34,9 +34,13 @@ Override with:
 
 ## Metadata location
 
-Recommended source-controlled metadata pattern:
+Required source-controlled metadata pattern for every app stack:
 
 - `apps/<stack>/service.meta.json`
+
+The file must include an entry for every routed hostname exposed by the stack, public or local. Use `{}` when the stack exposes no routed hostname.
+
+Metadata does not control publication. The generated landing catalog is derived from Cloudflare tunnel ingress, so metadata-only and local-only entries do not appear there unless that hostname is deliberately present in a tunnel.
 
 Default metadata lookup:
 
@@ -169,7 +173,7 @@ This pattern avoids a live dependency on the Cloudflare API inside the landing a
 
 ## Practical next steps
 
-1. Add `apps/<stack>/service.meta.json` files for curated titles, icons, categories, and order.
+1. Add `apps/<stack>/service.meta.json` files for every app stack with curated titles, icons, categories, and order.
 2. Mount `/home/tim/stacks/shared/service-catalog` read-only into the landing stack.
 3. Make the landing UI read `/shared/service-catalog/services.json`.
 4. Add a small freshness warning in the UI using `generated_at`.

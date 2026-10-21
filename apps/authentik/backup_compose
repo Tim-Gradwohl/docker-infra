@@ -44,7 +44,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.authentik.rule=Host(`auth.${BASE_DOMAIN}`)
+      - traefik.http.routers.authentik.rule=Host(`auth.${PUBLIC_DOMAIN}`)
       - traefik.http.routers.authentik.entrypoints=web
       - traefik.http.services.authentik.loadbalancer.server.port=9000
       # IMPORTANT: do NOT protect authentik with authentik forwardAuth (bootstrapping)

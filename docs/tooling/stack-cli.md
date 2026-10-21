@@ -164,6 +164,7 @@ Supported commands:
 | `status` | show runtime stack status |
 | `cd` | change into a stack directory when using the sourced shell wrapper |
 | `config` | validate compose configuration |
+| `meta` | create or fill `service.meta.json` from rendered routes |
 | `validate` | run compose render validation and repo policy checks |
 | `doctor` | run diagnostics |
 | `graph` | show stack → service tree |
@@ -185,6 +186,8 @@ stack list
 stack cd immich
 stack status
 stack config gateway
+stack meta immich
+stack meta all
 stack validate gateway
 stack validate all
 stack doctor immich

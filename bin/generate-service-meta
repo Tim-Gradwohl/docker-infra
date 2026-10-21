@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Create or fill service catalog metadata from rendered Compose JSON.
+
+Reads `docker compose config --format json` from stdin, extracts every routed
+hostname, and creates or extends apps/<stack>/service.meta.json. Existing
+metadata is preserved; only missing hostname entries are added.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, Iterator, Tuple
+
+ROUTER_PREFIX = "traefik.http.routers."
+ROUTER_RULE_SUFFIX = ".rule"
+HOST_RE = re.compile(r"Host\(`([^`]+)`\)")
+DEFAULT_OUTPUT_MODE = 0o644
+
+
+def fail(message: str) -> None:
+    print(f"ERROR: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def iter_labels(service: Dict[str, Any]) -> Iterator[Tuple[str, str]]:
+    labels = service.get("labels", {})
+
+    if isinstance(labels, dict):
+        for key, value in labels.items():
+            if isinstance(key, str) and isinstance(value, str):
+                yield key, value
+        return
+
+    if isinstance(labels, list):
+        for item in labels:
+            if not isinstance(item, str) or "=" not in item:
+                continue
+            key, value = item.split("=", 1)
+            yield key, value
+
+
+def extract_hostnames(payload: Dict[str, Any]) -> list[str]:
+    services = payload.get("services", {})
+    if not isinstance(services, dict):
+        fail("rendered Compose JSON must contain a services object")
+
+    hostnames: set[str] = set()
+    for service in services.values():
+        if not isinstance(service, dict):
+            continue
+
+        for label, value in iter_labels(service):
+            if not label.startswith(ROUTER_PREFIX) or not label.endswith(ROUTER_RULE_SUFFIX):
+                continue
+            for hostname in HOST_RE.findall(value):
+                hostname = hostname.strip().rstrip(".")
+                if hostname:
+                    hostnames.add(hostname)
+
+    return sorted(hostnames)
+
+
+def load_existing(path: Path) -> Dict[str, Dict[str, Any]]:
+    if not path.exists():
+        return {}
+
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"cannot read {path}: {exc}")
+
+    if not isinstance(data, dict):
+        fail(f"{path} must contain a top-level JSON object")
+
+    for hostname, value in data.items():
+        if not isinstance(hostname, str) or not isinstance(value, dict):
+            fail(f"{path} must be keyed by hostname with object values")
+
+    return data
+
+
+def default_metadata(stack: str, hostname: str) -> Dict[str, Any]:
+    label = hostname.split(".", 1)[0]
+    display_name = re.sub(r"[-_]+", " ", label).strip().title() or stack
+
+    return {
+        "name": display_name,
+        "description": f"TODO: describe {display_name}",
+        "category": "Uncategorized",
+        "icon": "app",
+        "order": 1000,
+        "tags": [stack],
+    }
+
+
+def write_json_atomic(path: Path, payload: Dict[str, Dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        dir=str(path.parent),
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        delete=False,
+    ) as tmp:
+        json.dump(payload, tmp, indent=2)
+        tmp.write("\n")
+        temp_name = tmp.name
+
+    os.chmod(temp_name, DEFAULT_OUTPUT_MODE)
+    os.replace(temp_name, path)
+
+
+def main() -> int:
+    if len(sys.argv) != 3:
+        fail("usage: generate-service-meta <stack> <service.meta.json>")
+
+    stack = sys.argv[1].strip()
+    output_path = Path(sys.argv[2]).expanduser()
+
+    if not stack:
+        fail("stack name must not be empty")
+
+    raw = sys.stdin.read()
+    if not raw.strip():
+        fail("expected rendered Compose JSON on stdin")
+
+    try:
+        rendered = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        fail(f"rendered Compose input is not valid JSON: {exc}")
+
+    if not isinstance(rendered, dict):
+        fail("rendered Compose JSON must be an object")
+
+    hostnames = extract_hostnames(rendered)
+    metadata = load_existing(output_path)
+    added = [hostname for hostname in hostnames if hostname not in metadata]
+    created = not output_path.exists()
+
+    for hostname in added:
+        metadata[hostname] = default_metadata(stack, hostname)
+
+    if created or added:
+        write_json_atomic(output_path, metadata)
+
+    if added:
+        print(f"Added metadata placeholders to {output_path}: {', '.join(added)}")
+        print("Review generated metadata before publishing this app.")
+    elif created:
+        print(f"Created empty metadata file: {output_path}")
+    else:
+        print(f"No metadata changes needed for {output_path}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        raise SystemExit(130)

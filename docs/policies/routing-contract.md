@@ -120,7 +120,7 @@ Use explicit host-based routing.
 Preferred form:
 
 ```yaml
-traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${BASE_DOMAIN}`)
+traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${PUBLIC_DOMAIN}`)
 ```
 
 Do not rely on vague or overly broad rules unless the service requires them and the reason is documented.
@@ -149,7 +149,7 @@ Do not implement ad hoc routing-time auth patterns when the shared middleware is
 labels:
   - traefik.enable=true
   - traefik.docker.network=proxy
-  - traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${BASE_DOMAIN}`)
+  - traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${PUBLIC_DOMAIN}`)
   - traefik.http.routers.${APP_ID}.entrypoints=websecure
   - traefik.http.routers.${APP_ID}.tls=true
   - traefik.http.routers.${APP_ID}.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
@@ -163,7 +163,7 @@ labels:
 labels:
   - traefik.enable=true
   - traefik.docker.network=proxy
-  - traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${LAN_DOMAIN}`)
+  - traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${LOCAL_DOMAIN}`)
   - traefik.http.routers.${APP_ID}.entrypoints=web
   - traefik.http.routers.${APP_ID}.middlewares=lan-only@file
   - traefik.http.services.${APP_ID}.loadbalancer.server.port=8080
@@ -205,7 +205,7 @@ Public hostnames should follow the stack’s public naming convention.
 
 Preferred pattern:
 
-- `${APP_HOST}.${BASE_DOMAIN}`
+- `${APP_HOST}.${PUBLIC_DOMAIN}`
 
 Rules:
 
@@ -213,18 +213,19 @@ Rules:
 - `APP_HOST` should match the intended Cloudflare hostname
 - do not invent alternate hostnames unless documented
 
-### LAN hostnames
+### Local hostnames
 
-LAN-only hostnames should follow the local naming convention.
+Local hostnames should follow the local naming convention.
 
 Preferred pattern:
 
-- `${APP_HOST}.${LAN_DOMAIN}`
+- `${APP_HOST}.${LOCAL_DOMAIN}`
 
 Rules:
 
-- do not point LAN-only services at public DNS unintentionally
+- do not point local services at public DNS unintentionally
 - keep LAN naming consistent with local DNS policy
+- a local hostname is not inherently LAN-restricted; use `lan-only@file` only when IP restriction is intended
 
 ---
 

@@ -20,12 +20,25 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.nodecast-tv.rule=Host(`tv.${BASE_DOMAIN}`)
-      - traefik.http.routers.nodecast-tv.entrypoints=websecure
-      - traefik.http.routers.nodecast-tv.tls=true
-      - traefik.http.routers.nodecast-tv.tls.certresolver=cloudflare
+
+      # Public route (HTTPS + Authentik)
+      - traefik.http.routers.nodecast-tv-public.rule=Host(`tv.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.nodecast-tv-public.entrypoints=websecure
+      - traefik.http.routers.nodecast-tv-public.tls=true
+      - traefik.http.routers.nodecast-tv-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.nodecast-tv-public.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.nodecast-tv-public.service=nodecast-tv
+
+      # Local route (HTTPS + Authentik)
+      - traefik.http.routers.nodecast-tv-local.rule=Host(`tv.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.nodecast-tv-local.entrypoints=websecure
+      - traefik.http.routers.nodecast-tv-local.tls=true
+      - traefik.http.routers.nodecast-tv-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.nodecast-tv-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.nodecast-tv-local.service=nodecast-tv
+
+      # Shared Nodecast backend
       - traefik.http.services.nodecast-tv.loadbalancer.server.port=3000
-      - traefik.http.routers.nodecast-tv.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
 
 networks:
   proxy:

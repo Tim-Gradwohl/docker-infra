@@ -35,21 +35,22 @@ services:
       - traefik.http.services.transkun.loadbalancer.server.port=8000
 
 
-      #Router
-      - traefik.http.routers.transkun.rule=Host(`transkun.${BASE_DOMAIN}`)        
-      #http  
-      #- traefik.http.routers.transkun.entrypoints=web
-      #https
-      - traefik.http.routers.transkun.entrypoints=websecure
-      - traefik.http.routers.transkun.tls=true
-      - traefik.http.routers.transkun.tls.certresolver=cloudflare
+      # Public route (HTTPS + Authentik)
+      - traefik.http.routers.transkun-public.rule=Host(`transkun.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.transkun-public.entrypoints=websecure
+      - traefik.http.routers.transkun-public.tls=true
+      - traefik.http.routers.transkun-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.transkun-public.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.transkun-public.service=transkun
 
-      #authentik password secure
-      - traefik.http.routers.transkun.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
+      # Local route (HTTPS + Authentik)
+      - traefik.http.routers.transkun-local.rule=Host(`transkun.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.transkun-local.entrypoints=websecure
+      - traefik.http.routers.transkun-local.tls=true
+      - traefik.http.routers.transkun-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.transkun-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.transkun-local.service=transkun
 
-
-      # OPTIONAL hardening (enable if you have a LAN allowlist middleware defined in Traefik file provider):
-      # - traefik.http.routers.transkun.middlewares=lan-allowlist@file
 
 networks:
   internal:

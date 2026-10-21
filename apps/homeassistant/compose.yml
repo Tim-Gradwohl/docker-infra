@@ -18,10 +18,22 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${BASE_DOMAIN}`)
-      - traefik.http.routers.${APP_ID}.entrypoints=websecure
-      - traefik.http.routers.${APP_ID}.tls=true
-      - traefik.http.routers.${APP_ID}.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+
+      # Public route (HTTPS; Home Assistant-managed authentication)
+      - traefik.http.routers.${APP_ID}-public.rule=Host(`${APP_HOST}.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-public.entrypoints=websecure
+      - traefik.http.routers.${APP_ID}-public.tls=true
+      - traefik.http.routers.${APP_ID}-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.${APP_ID}-public.service=${APP_ID}
+
+      # Local route (HTTPS; Home Assistant-managed authentication)
+      - traefik.http.routers.${APP_ID}-local.rule=Host(`${APP_HOST}.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-local.entrypoints=websecure
+      - traefik.http.routers.${APP_ID}-local.tls=true
+      - traefik.http.routers.${APP_ID}-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.${APP_ID}-local.service=${APP_ID}
+
+      # Shared Home Assistant backend
       - traefik.http.services.${APP_ID}.loadbalancer.server.port=8123
 
 networks:

@@ -18,6 +18,12 @@ backups/
 recovered_apps/
 shared/service-catalog/services.json
 
+# Legacy landing fallback; the active catalog is generated under shared/
+apps/landing/site/services.json
+
+# Local generated inventories
+ignored-local-items.txt
+
 # Traefik ACME certificates (runtime, contains private keys)
 gateway/acme/
 
@@ -53,11 +59,10 @@ apps/metube/downloads/
 
 
 ############################################
-# WireGuard runtime (IMPORTANT FIX)
+# WireGuard runtime (contains credentials and connection state)
 ############################################
 
-apps/qbittorrentvpn/wireguard-pia/wg0.conf
-apps/qbittorrentvpn/wireguard-pia/port.dat
+apps/qbittorrentvpn/wireguard-pia/
 
 
 ############################################
@@ -65,6 +70,8 @@ apps/qbittorrentvpn/wireguard-pia/port.dat
 ############################################
 
 .codex/
+__pycache__/
+*.py[cod]
 *.pid
 *.sock
 *.swp

@@ -21,7 +21,7 @@ Match SNI to Host = ON
 No TLS Verify = OFF
 
 Example:
-Origin Server Name = tv.timopoly.com
+Origin Server Name = tv.${PUBLIC_DOMAIN}
 
 ### Why
 
@@ -43,7 +43,7 @@ http://gateway_traefik:80
 ## Routing Model
 
 - Each app defines a Traefik router via labels
-- Host-based routing: Host(<subdomain>.<BASE_DOMAIN>)
+- Host-based routing: Host(<subdomain>.<PUBLIC_DOMAIN>)
 - TLS termination handled by Traefik (Let's Encrypt / DNS challenge)
 - Auth handled via Authentik ForwardAuth middleware
 

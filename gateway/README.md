@@ -106,7 +106,7 @@ Rules:
 Example:
 
 ```text
-Host(service.${BASE_DOMAIN})
+Host(service.${PUBLIC_DOMAIN})
 ```
 
 Requirements for routing:

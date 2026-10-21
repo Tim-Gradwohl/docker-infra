@@ -9,5 +9,16 @@
       "photos",
       "gallery"
     ]
+  },
+  "photos.int.timopoly.com": {
+    "name": "Immich",
+    "description": "Photos and videos",
+    "category": "Media",
+    "icon": "camera",
+    "order": 20,
+    "tags": [
+      "photos",
+      "gallery"
+    ]
   }
 }

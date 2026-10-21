@@ -21,25 +21,25 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.ytptube.service=ytptube
       - traefik.http.services.ytptube.loadbalancer.server.port=8081
 
 
- #Router
-      - traefik.http.routers.ytptube.rule=Host(`ytptube.${BASE_DOMAIN}`)  
-      #http  
-      #- traefik.http.routers.ytptube.entrypoints=web
-      #https
-      - traefik.http.routers.ytptube.entrypoints=websecure
-      - traefik.http.routers.ytptube.tls=true
-      - traefik.http.routers.ytptube.tls.certresolver=cloudflare
+      # Public route (HTTPS + Authentik)
+      - traefik.http.routers.ytptube-public.rule=Host(`ytptube.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.ytptube-public.entrypoints=websecure
+      - traefik.http.routers.ytptube-public.tls=true
+      - traefik.http.routers.ytptube-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.ytptube-public.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.ytptube-public.service=ytptube
 
-      #authentik password secure
-      - traefik.http.routers.ytptube.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
+      # Local route (HTTPS + Authentik)
+      - traefik.http.routers.ytptube-local.rule=Host(`ytptube.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.ytptube-local.entrypoints=websecure
+      - traefik.http.routers.ytptube-local.tls=true
+      - traefik.http.routers.ytptube-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.ytptube-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.ytptube-local.service=ytptube
 
-
-      # Optional hardening if you want LAN-only access while WAN :80 is forwarded:
-      # - traefik.http.routers.ytptube.middlewares=lan-allowlist@file
 
 networks:
   proxy:

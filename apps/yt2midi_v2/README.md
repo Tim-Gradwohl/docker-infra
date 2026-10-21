@@ -12,4 +12,9 @@ Then add to your ./stack wrapper and deploy:
 ./stack up yt2midi_v2
 
 Health check:
-http://yt2midi-v2.<LAN_DOMAIN>/health
+http://yt2midi-v2.<LOCAL_DOMAIN>/health
+
+Routes:
+
+* public: `https://yt2midi-v2.${PUBLIC_DOMAIN}`
+* local: `https://yt2midi-v2.${LOCAL_DOMAIN}`

@@ -22,17 +22,21 @@ services:
       - traefik.http.services.yt2midi-v2.loadbalancer.server.port=8000
 
       
-       #Router
-      - traefik.http.routers.yt2midi-v2.rule=Host(`yt2midi-v2.${BASE_DOMAIN}`)   
-      #http  
-      #- traefik.http.routers.yt2midi-v2.entrypoints=web
-      #https
-      - traefik.http.routers.yt2midi-v2.entrypoints=websecure
-      - traefik.http.routers.yt2midi-v2.tls=true
-      - traefik.http.routers.yt2midi-v2.tls.certresolver=cloudflare
+      # Public route (HTTPS + Authentik)
+      - traefik.http.routers.yt2midi-v2-public.rule=Host(`yt2midi-v2.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.yt2midi-v2-public.entrypoints=websecure
+      - traefik.http.routers.yt2midi-v2-public.tls=true
+      - traefik.http.routers.yt2midi-v2-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.yt2midi-v2-public.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.yt2midi-v2-public.service=yt2midi-v2
 
-      #authentik password secure
-      - traefik.http.routers.yt2midi-v2.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
+      # Local route (HTTPS + Authentik)
+      - traefik.http.routers.yt2midi-v2-local.rule=Host(`yt2midi-v2.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.yt2midi-v2-local.entrypoints=websecure
+      - traefik.http.routers.yt2midi-v2-local.tls=true
+      - traefik.http.routers.yt2midi-v2-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.yt2midi-v2-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.yt2midi-v2-local.service=yt2midi-v2
 
 
 

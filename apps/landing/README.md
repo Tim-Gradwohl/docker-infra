@@ -19,7 +19,7 @@ Public app.
 Reason:
 
 * the stack is routed through Traefik
-* the router rule is `Host(\`www.timopoly.com\`)`
+* the router rules cover `Host(\`www.${PUBLIC_DOMAIN}\`)` and `Host(\`www.${LOCAL_DOMAIN}\`)`
 * the routed service joins the external `proxy` network
 * the route uses `websecure` with TLS enabled
 
@@ -51,9 +51,10 @@ Routed service:
 
 * `landing`
 
-Router rule:
+Router rules:
 
-* `Host(\`www.timopoly.com\`)`
+* public: `Host(\`www.${PUBLIC_DOMAIN}\`)`
+* local: `Host(\`www.${LOCAL_DOMAIN}\`)`
 
 Entrypoint:
 
@@ -69,7 +70,7 @@ Traefik target port:
 
 Middleware:
 
-* `${TRAEFIK_AUTH_MIDDLEWARE}`
+* `${TRAEFIK_AUTH_MIDDLEWARE}` on both routes
 
 No direct host HTTP port is published in this stack.
 
@@ -89,7 +90,7 @@ Current checked-in behavior:
 * the page reads the generated shared service catalog schema
 * service cards are rendered client-side in the browser
 * search/filter behavior is implemented in the page script
-* the landing page hides the `www.timopoly.com` self-entry from the generated catalog
+* the landing page hides the current hostname self-entry from the generated catalog
 * the footer shows the catalog `generated_at` timestamp when present
 * the shared catalog directory mount allows atomic `services.json` rewrites to appear without recreating the `landing` container
 
@@ -147,7 +148,7 @@ Current checked-in landing stack status:
 
 * this stack mounts `shared/service-catalog/`
 * it reads the generated shared catalog artifact at `/service-catalog/services.json`
-* the checked-in static `apps/landing/site/services.json` file is no longer the active runtime source
+* the landing stack has no checked-in static catalog fallback; the generated shared artifact is the only runtime source
 
 ---
 
@@ -161,7 +162,6 @@ That file documents reuse of:
 
 * `site/timopoly-ui.css`
 * `site/index.html`
-* `site/services.json`
 
 ---
 
@@ -179,7 +179,8 @@ No other environment variables are referenced directly in this stack’s `compos
 
 Confirmed from the checked-in Compose file:
 
-* public route on `www.timopoly.com`
+* public route on `www.${PUBLIC_DOMAIN}`
+* local route on `www.${LOCAL_DOMAIN}`
 * HTTPS entry via `websecure`
 * Traefik auth middleware enabled
 * no direct host HTTP port exposure
@@ -212,6 +213,6 @@ stack ps landing
 
 The following are not documented here because they are not proven by the checked-in stack files alone:
 
-* the exact Cloudflare DNS and tunnel ingress configuration for `www.timopoly.com`
+* the exact Cloudflare DNS and tunnel ingress configuration for `www.${PUBLIC_DOMAIN}`
 * whether the landing page is intended to be publicly accessible without additional Cloudflare-side access controls
-* whether the current service list should intentionally include `www.timopoly.com` as a visible card
+* whether the current service list should intentionally include `www.${PUBLIC_DOMAIN}` as a visible card

@@ -76,26 +76,25 @@ services:
       - traefik.docker.network=proxy
 
       # HTTP router (will redirect to HTTPS because of entrypoint redirect)
-      #- traefik.http.routers.traefik.rule=Host(`traefik.${BASE_DOMAIN}`)
+      #- traefik.http.routers.traefik.rule=Host(`traefik.${PUBLIC_DOMAIN}`)
       #- traefik.http.routers.traefik.entrypoints=web
       #- traefik.http.routers.traefik.service=api@internal
       #- traefik.http.routers.traefik.middlewares=lan-only@file
 
       # HTTPS router (requests wildcard cert + serves dashboard securely)
-      - traefik.http.routers.traefik-secure.rule=Host(`traefik.${BASE_DOMAIN}`) 
+      - traefik.http.routers.traefik-secure.rule=Host(`traefik.${PUBLIC_DOMAIN}`)
       - traefik.http.routers.traefik-secure.service=api@internal
-      - traefik.http.routers.traefik-secure.middlewares=lan-only@file
       #https  
       - traefik.http.routers.traefik-secure.entrypoints=websecure
       - traefik.http.routers.traefik-secure.tls.certresolver=cloudflare
       - traefik.http.routers.traefik-secure.tls=true
 
-      #password-authentik
-      - traefik.http.routers.traefik-secure.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
+      # LAN-only protection + Authentik
+      - traefik.http.routers.traefik-secure.middlewares=lan-only@file,${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
 
       # Force wildcard certificate request
-      - traefik.http.routers.traefik-secure.tls.domains[0].main=${BASE_DOMAIN}
-      - traefik.http.routers.traefik-secure.tls.domains[0].sans=*.${BASE_DOMAIN}
+      - traefik.http.routers.traefik-secure.tls.domains[0].main=${PUBLIC_DOMAIN}
+      - traefik.http.routers.traefik-secure.tls.domains[0].sans=*.${PUBLIC_DOMAIN}
 
      
 

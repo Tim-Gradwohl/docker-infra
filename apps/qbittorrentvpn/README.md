@@ -18,6 +18,13 @@ network_mode: service:gluetun
 
 → ensures VPN-only traffic
 
+## Routing
+
+* public: `https://qbittorrent.${PUBLIC_DOMAIN}`
+* local: `https://qbittorrent.${LOCAL_DOMAIN}`
+
+Both web routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
+
 ## Failure mode
 
 Dead WireGuard tunnel

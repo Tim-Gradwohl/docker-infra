@@ -4,15 +4,15 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="dark light" />
-  <title>timopoly.com</title>
-  <meta name="description" content="Public services on timopoly.com" />
+  <title>Service Catalog</title>
+  <meta name="description" content="Public service catalog" />
     <link rel="stylesheet" href="/timopoly-ui.css" />
 </head>
 <body>
   <main>
     <header>
       <div>
-        <h1 id="title">timopoly.com</h1>
+        <h1 id="title">Service Catalog</h1>
         <p class="subtitle" id="subtitle">Public services</p>
       </div>
       <label class="pill" aria-label="Search services">
@@ -26,7 +26,7 @@
     <p class="hint">Tip: press <span class="kbd">/</span> to focus search on desktop.</p>
 
     <footer>
-      <div>© <span id="year"></span> timopoly</div>
+      <div>© <span id="year"></span> <span id="footer-domain"></span></div>
       <div id="updated"></div>
       <div id="count"></div>
     </footer>
@@ -37,6 +37,16 @@
   const grid = document.getElementById('grid');
   const count = document.getElementById('count');
   const updated = document.getElementById('updated');
+  const currentHost = window.location.hostname;
+  const siteDomain = currentHost.replace(/^www\./, '');
+
+  document.title = siteDomain;
+  document.getElementById('title').textContent = siteDomain;
+  document.getElementById('footer-domain').textContent = siteDomain;
+  document.querySelector('meta[name="description"]').setAttribute(
+    'content',
+    `Public services on ${siteDomain}`
+  );
 
   let cards = [];
 
@@ -73,8 +83,6 @@
     const res = await fetch('/service-catalog/services.json', { cache: 'no-store' });
     const data = await res.json();
 
-    document.title = 'timopoly.com';
-    document.getElementById('title').textContent = 'timopoly.com';
     document.getElementById('subtitle').textContent = 'Public services';
     updated.textContent = formatGeneratedAt(data.generated_at);
 
@@ -82,7 +90,7 @@
     cards = [];
 
     for (const s of (data.services || [])) {
-      if (s.hostname === 'www.timopoly.com') continue;
+      if (s.hostname === currentHost) continue;
 
       const host = (s.url || '').replace(/^https?:\/\//, '').replace(/\/+$/, '');
 

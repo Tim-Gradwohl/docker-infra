@@ -20,7 +20,7 @@ Public app.
 
 Reason:
 
-* the routed services use `${BASE_DOMAIN}` hostnames
+* the routed services use `${PUBLIC_DOMAIN}` hostnames
 * routed services sit behind Traefik on `proxy`
 * HTTPS is enforced on `websecure`
 * access is protected with `${TRAEFIK_AUTH_MIDDLEWARE}`
@@ -30,10 +30,17 @@ Reason:
 
 ## Routed Endpoints
 
-* `https://${APP_HOST}.${BASE_DOMAIN}` -> Paperless UI
-* `https://${OPEN_WEBUI_HOST}.${BASE_DOMAIN}` -> Open WebUI
-* `https://${PAPERLESS_AI_HOST}.${BASE_DOMAIN}` -> Paperless-AI
-* `https://${PAPERLESS_GPT_HOST}.${BASE_DOMAIN}` -> Paperless-GPT
+* `https://${APP_HOST}.${PUBLIC_DOMAIN}` -> Paperless UI
+* `https://${OPEN_WEBUI_HOST}.${PUBLIC_DOMAIN}` -> Open WebUI
+* `https://${PAPERLESS_AI_HOST}.${PUBLIC_DOMAIN}` -> Paperless-AI
+* `https://${PAPERLESS_GPT_HOST}.${PUBLIC_DOMAIN}` -> Paperless-GPT
+
+Local equivalents:
+
+* `https://${APP_HOST}.${LOCAL_DOMAIN}` -> Paperless UI
+* `https://${OPEN_WEBUI_HOST}.${LOCAL_DOMAIN}` -> Open WebUI
+* `https://${PAPERLESS_AI_HOST}.${LOCAL_DOMAIN}` -> Paperless-AI
+* `https://${PAPERLESS_GPT_HOST}.${LOCAL_DOMAIN}` -> Paperless-GPT
 
 All routed UIs use the shared Authentik middleware. The internal backends stay off `proxy`.
 

@@ -16,7 +16,7 @@ It is the **DNS authority for all LAN traffic**.
 
 LAN clients
 → AdGuard (DNS)
-→ resolve `*.${LAN_DOMAIN}` → host IP
+→ resolve `*.${LOCAL_DOMAIN}` → host IP
 → Traefik
 → service
 
@@ -62,7 +62,7 @@ Important:
 ### Internal zone
 
 ```text id="g3b4ff"
-*.${LAN_DOMAIN} → 192.168.188.23
+*.${LOCAL_DOMAIN} → 192.168.188.23
 ```
 
 Result:
@@ -88,8 +88,11 @@ TODO:
 Access via Traefik:
 
 ```text id="avavbh"
-http://adguard.${LAN_DOMAIN}
+https://adguard.${PUBLIC_DOMAIN}
+https://adguard.${LOCAL_DOMAIN}
 ```
+
+Both routes require the LAN/VPN allowlist and shared Authentik middleware.
 
 Routing:
 
@@ -151,7 +154,7 @@ Check:
 * hostname resolves to correct IP:
 
 ```bash id="z8q0zk"
-nslookup <service>.${LAN_DOMAIN}
+nslookup <service>.${LOCAL_DOMAIN}
 ```
 
 ---

@@ -162,7 +162,7 @@ Preferred public pattern:
 labels:
   - traefik.enable=true
   - traefik.docker.network=proxy
-  - traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${BASE_DOMAIN}`)
+  - traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${PUBLIC_DOMAIN}`)
   - traefik.http.routers.${APP_ID}.entrypoints=websecure
   - traefik.http.routers.${APP_ID}.tls=true
   - traefik.http.routers.${APP_ID}.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
@@ -186,7 +186,7 @@ Public apps must:
 - enable TLS
 - use the intended certificate resolver
 - follow the repo’s public edge path
-- provide a checked-in `apps/<stack>/service.meta.json` for landing/service-catalog presentation metadata
+- provide catalog metadata for the published hostname (the metadata file is required for every app stack)
 
 ### LAN-only routing
 
@@ -216,7 +216,8 @@ Typical values include:
 
 - `APP_ID`
 - `APP_HOST`
-- `BASE_DOMAIN`
+- `PUBLIC_DOMAIN`
+- `LOCAL_DOMAIN`
 - `TZ`
 - `TRAEFIK_CERTRESOLVER`
 - `TRAEFIK_AUTH_MIDDLEWARE`
@@ -249,7 +250,7 @@ Rules:
 
 ## Service catalog metadata contract
 
-Public apps must provide a checked-in metadata file at:
+Every app stack must provide a checked-in metadata file at:
 
 ```text
 apps/<stack>/service.meta.json
@@ -257,8 +258,13 @@ apps/<stack>/service.meta.json
 
 Purpose:
 
-- define human-facing presentation metadata for landing and other catalog consumers
+- define human-facing presentation metadata for catalog consumers
 - keep service discovery in Cloudflare and presentation data in Git
+- cover every routed hostname exposed by the stack, whether public or local
+
+Local-only entries do not publish an app to the landing catalog. Landing only lists public hostnames discovered from Cloudflare tunnel ingress.
+
+After the Compose file renders, use `stack meta <stack>` to create the file or fill any missing routed hostname entries. Replace the generated placeholder values before publishing.
 
 ---
 
@@ -280,10 +286,9 @@ If a stack intentionally uses a different design system, document the reason in 
 
 Rules:
 
-- required for public stacks
-- optional for LAN-only stacks
-- not required for internal-only stacks unless they are intentionally cataloged
-- keyed by exact published hostname
+- required for every app stack
+- keyed by each exact routed hostname, public or local
+- use an empty top-level object (`{}`) when the app stack exposes no routed hostname
 - must contain a top-level JSON object
 - values must be JSON objects with presentation fields only
 
@@ -431,9 +436,11 @@ Rules:
 
 ## Template patterns
 
-### Public web app template
+### Public + local web app template
 
 The build contexts and UI/API split below are illustrative. Replace them with the actual stack layout and listening port.
+
+Both hostnames use HTTPS and the shared auth middleware. The local hostname is an alternate route and is not IP-restricted by this template.
 
 ```yaml
 name: ${APP_ID}
@@ -455,11 +462,24 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${BASE_DOMAIN}`)
-      - traefik.http.routers.${APP_ID}.entrypoints=websecure
-      - traefik.http.routers.${APP_ID}.tls=true
-      - traefik.http.routers.${APP_ID}.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
-      - traefik.http.routers.${APP_ID}.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+
+      # Public route (HTTPS + Authentik)
+      - traefik.http.routers.${APP_ID}-public.rule=Host(`${APP_HOST}.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-public.entrypoints=websecure
+      - traefik.http.routers.${APP_ID}-public.tls=true
+      - traefik.http.routers.${APP_ID}-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.${APP_ID}-public.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.${APP_ID}-public.service=${APP_ID}
+
+      # Local route (HTTPS + Authentik)
+      - traefik.http.routers.${APP_ID}-local.rule=Host(`${APP_HOST}.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-local.entrypoints=websecure
+      - traefik.http.routers.${APP_ID}-local.tls=true
+      - traefik.http.routers.${APP_ID}-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.${APP_ID}-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.${APP_ID}-local.service=${APP_ID}
+
+      # Shared UI backend
       - traefik.http.services.${APP_ID}.loadbalancer.server.port=80
 
   api:
@@ -497,7 +517,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${LAN_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}.rule=Host(`${APP_HOST}.${LOCAL_DOMAIN}`)
       - traefik.http.routers.${APP_ID}.entrypoints=web
       - traefik.http.routers.${APP_ID}.middlewares=lan-only@file
       - traefik.http.services.${APP_ID}.loadbalancer.server.port=8080

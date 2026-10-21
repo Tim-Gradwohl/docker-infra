@@ -77,18 +77,25 @@ Use this format for each entry:
 - **Risk:** auth bootstrap and callback flow can break if middleware is applied incorrectly
 - **Guardrails:** the main Authentik route has no shared auth middleware; the outpost path has its own explicit router; the stack README documents this behavior
 
+#### Stack: gitea
+- **Exception type:** public and local routes without shared auth middleware
+- **Files:** `apps/gitea/compose.yml`, `apps/gitea/README.md`
+- **Reason:** HTTP(S) Git clients must authenticate directly against Gitea; Traefik ForwardAuth in front of the whole route breaks non-interactive `git clone` and `git push`
+- **Risk:** the public and local routes are not protected by the repo-wide Authentik middleware chain at the proxy layer
+- **Guardrails:** the routes remain HTTPS-only behind Traefik; Gitea still requires its own application authentication; the stack README documents why the middleware is intentionally absent
+
 #### Stack: nextcloud
-- **Exception type:** public route without shared auth middleware
+- **Exception type:** public and local routes without shared auth middleware
 - **Files:** `apps/nextcloud/compose.yml`, `apps/nextcloud/README.md`
 - **Reason:** native Nextcloud clients and WebDAV need to authenticate against Nextcloud itself; Traefik ForwardAuth in front of the whole route breaks app-compatible login flows
-- **Risk:** the public route is no longer protected by the repo-wide Authentik middleware chain at the proxy layer
+- **Risk:** the public and local routes are not protected by the repo-wide Authentik middleware chain at the proxy layer
 - **Guardrails:** the route remains HTTPS-only behind Traefik; Nextcloud still requires its own application authentication; the stack README documents why the middleware is intentionally absent
 
 #### Stack: homeassistant
-- **Exception type:** public route without shared auth middleware
+- **Exception type:** public and local routes without shared auth middleware
 - **Files:** `apps/homeassistant/compose.yml`, `apps/homeassistant/README.md`
 - **Reason:** Home Assistant companion apps, webhooks, and the WebSocket API need to authenticate directly against Home Assistant; Traefik ForwardAuth in front of the whole route would interfere with those client flows
-- **Risk:** the public route is no longer protected by the repo-wide Authentik middleware chain at the proxy layer
+- **Risk:** the public and local routes are not protected by the repo-wide Authentik middleware chain at the proxy layer
 - **Guardrails:** the route remains HTTPS-only behind Traefik; Home Assistant still requires its own application authentication; the stack README documents the required reverse-proxy `trusted_proxies` configuration
 
 #### Stack: gateway

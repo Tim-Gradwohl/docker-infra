@@ -9,5 +9,16 @@
       "iptv",
       "streaming"
     ]
+  },
+  "tv.int.timopoly.com": {
+    "name": "Nodecast TV",
+    "description": "IPTV web player",
+    "category": "Entertainment",
+    "icon": "tv",
+    "order": 30,
+    "tags": [
+      "iptv",
+      "streaming"
+    ]
   }
 }

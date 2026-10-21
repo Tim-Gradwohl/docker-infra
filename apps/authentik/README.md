@@ -20,7 +20,7 @@ Public app.
 
 Reason:
 
-* `authentik-server` is routed through Traefik on `Host(\`auth.${BASE_DOMAIN}\`)`
+* `authentik-server` is routed through Traefik on `Host(\`auth.${PUBLIC_DOMAIN}\`)`
 * `authentik-proxy` is also routed through Traefik for the outpost path on the same host
 * both routed services join the external `proxy` network
 
@@ -36,7 +36,7 @@ Routed service:
 
 Router rule:
 
-* `Host(\`auth.${BASE_DOMAIN}\`)`
+* `Host(\`auth.${PUBLIC_DOMAIN}\`)`
 
 Entrypoint:
 
@@ -59,7 +59,7 @@ Routed service:
 
 Router rule:
 
-* `Host(\`auth.${BASE_DOMAIN}\`) && PathPrefix(\`/outpost.goauthentik.io/\`)`
+* `Host(\`auth.${PUBLIC_DOMAIN}\`) && PathPrefix(\`/outpost.goauthentik.io/\`)`
 
 Entrypoint:
 
@@ -148,7 +148,7 @@ The checked-in Compose file requires these variables:
 
 The stack also references these non-secret variables:
 
-* `BASE_DOMAIN`
+* `PUBLIC_DOMAIN`
 * `AUTHENTIK_OUTPOST_TOKEN`
 
 Notes:

@@ -76,16 +76,19 @@ ${APP_ID}
 ${APP_HOST}
 ```
 
-Example:
+Examples:
 
 ```text id="0ppr4v"
-Host(${APP_HOST})
+Host(${APP_HOST}.${PUBLIC_DOMAIN})
+Host(${APP_HOST}.${LOCAL_DOMAIN})
 ```
 
 Access:
 
-* LAN: http://${APP_HOST}
-* WAN (if enabled): https://${APP_HOST}
+* public: https://${APP_HOST}.${PUBLIC_DOMAIN}
+* local: https://${APP_HOST}.${LOCAL_DOMAIN}
+
+Both routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
 
 ---
 

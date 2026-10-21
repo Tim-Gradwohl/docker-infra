@@ -22,22 +22,25 @@ services:
 
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.metube.rule=Host(`metube.${BASE_DOMAIN}`)
-      #http
-      #- traefik.http.routers.metube.entrypoints=web
-      #https
-      - traefik.http.routers.metube.entrypoints=websecure  
-      - traefik.http.routers.metube.tls=true  
-      - traefik.http.routers.metube.tls.certresolver=cloudflare
 
+      # Public route (HTTPS + Authentik)
+      - traefik.http.routers.metube-public.rule=Host(`metube.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.metube-public.entrypoints=websecure
+      - traefik.http.routers.metube-public.tls=true
+      - traefik.http.routers.metube-public.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.metube-public.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.metube-public.service=metube
 
-      - traefik.http.routers.metube.service=metube
+      # Local route (HTTPS + Authentik)
+      - traefik.http.routers.metube-local.rule=Host(`metube.${LOCAL_DOMAIN}`)
+      - traefik.http.routers.metube-local.entrypoints=websecure
+      - traefik.http.routers.metube-local.tls=true
+      - traefik.http.routers.metube-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.metube-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.metube-local.service=metube
+
+      # Shared MeTube backend
       - traefik.http.services.metube.loadbalancer.server.port=8081
-      - traefik.http.routers.metube.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
-
-      # OPTIONAL (recommended): restrict UI to LAN like your Traefik dashboard
-      # If you already have an ipAllowList middleware in file-provider, reuse it here:
-      # - traefik.http.routers.metube.middlewares=lan-allowlist@file
 
 networks:
   proxy:

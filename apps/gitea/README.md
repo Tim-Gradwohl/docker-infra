@@ -21,7 +21,7 @@ Public app.
 Reason:
 
 * the stack is routed through Traefik
-* the router rule is `Host(\`gitea.${BASE_DOMAIN}\`)`
+* the router rules cover `Host(\`gitea.${PUBLIC_DOMAIN}\`)` and `Host(\`gitea.${LOCAL_DOMAIN}\`)`
 * the routed service joins the external `proxy` network
 * the route uses `websecure` with TLS enabled
 
@@ -53,9 +53,10 @@ Routed service:
 
 * `gitea`
 
-Router rule:
+Router rules:
 
-* `Host(\`gitea.${BASE_DOMAIN}\`)`
+* public: `Host(\`gitea.${PUBLIC_DOMAIN}\`)`
+* local: `Host(\`gitea.${LOCAL_DOMAIN}\`)`
 
 Entrypoint:
 
@@ -77,14 +78,7 @@ No direct host HTTP port is published in this stack.
 
 ## Middleware
 
-The checked-in Compose file does not currently apply `${TRAEFIK_AUTH_MIDDLEWARE}` to the Gitea router.
-
-The file contains commented middleware examples only:
-
-* `${TRAEFIK_AUTH_MIDDLEWARE}`
-* `lan-allowlist@file,auth-basic@file`
-
-As checked in, the route has no active Traefik middleware configured in this stack.
+Neither Gitea route uses `${TRAEFIK_AUTH_MIDDLEWARE}` because HTTP(S) Git clients must authenticate directly against Gitea. ForwardAuth in front of the whole route would break non-interactive `git clone` and `git push` operations.
 
 ---
 
@@ -94,14 +88,15 @@ The checked-in Compose file sets:
 
 * `USER_UID=1000`
 * `USER_GID=1000`
-* `GITEA__server__DOMAIN=gitea.${BASE_DOMAIN}`
-* `GITEA__server__ROOT_URL=http://gitea.${BASE_DOMAIN}/`
+* `GITEA__server__DOMAIN=gitea.${PUBLIC_DOMAIN}`
+* `GITEA__server__ROOT_URL=http://gitea.${PUBLIC_DOMAIN}/`
 * `GITEA__server__HTTP_PORT=3000`
 * `GITEA__server__START_SSH_SERVER=false`
 
 Variables referenced from repo/global context:
 
-* `BASE_DOMAIN`
+* `PUBLIC_DOMAIN`
+* `LOCAL_DOMAIN`
 
 Notes from checked-in config:
 
@@ -146,10 +141,11 @@ Infrastructure dependencies implied by routing:
 
 Confirmed from the checked-in Compose file:
 
-* public Traefik route on `gitea.${BASE_DOMAIN}`
+* public Traefik route on `gitea.${PUBLIC_DOMAIN}`
+* local Traefik route on `gitea.${LOCAL_DOMAIN}`
 * HTTPS/TLS enabled on `websecure`
 * no direct host HTTP port exposure
-* no Traefik auth middleware currently enabled in this stack
+* Gitea-managed authentication on both routes
 
 ---
 

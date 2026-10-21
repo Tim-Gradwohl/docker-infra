@@ -22,7 +22,9 @@ http:
         status:
           - "401-403"
         service: authentik-outpost
-        query: "https://auth.${BASE_DOMAIN}/outpost.goauthentik.io/start?rd={url}"
+        # The file provider does not interpolate environment variables.
+        # Keep this literal in sync with PUBLIC_DOMAIN in shared/.env.global.
+        query: "https://auth.timopoly.com/outpost.goauthentik.io/start?rd={url}"
 
     authentik-chain:
       chain:

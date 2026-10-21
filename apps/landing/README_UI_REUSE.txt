@@ -4,7 +4,6 @@ TIMOPOLY UI (Reusable Stylesheet)
 Files:
   - site/timopoly-ui.css   (shared stylesheet)
   - site/index.html        (landing page consuming the stylesheet)
-  - site/services.json     (service list)
 
 How to reuse in other projects:
   1) Copy `timopoly-ui.css` into your web root.

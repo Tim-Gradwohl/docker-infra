@@ -33,17 +33,19 @@ Reason:
 
 Access:
 
-* `https://${APP_HOST}.${BASE_DOMAIN}`
+* `https://${APP_HOST}.${PUBLIC_DOMAIN}`
+* `https://${APP_HOST}.${LOCAL_DOMAIN}`
 
 Traefik forwards to container port `80` on `nextcloud`.
 
 The stack sets the official reverse-proxy environment values so Nextcloud generates external URLs for the public hostname:
 
-* `NEXTCLOUD_TRUSTED_DOMAINS`
+* `NEXTCLOUD_TRUSTED_DOMAINS` includes both hostnames
 * `TRUSTED_PROXIES`
-* `OVERWRITEHOST`
 * `OVERWRITEPROTOCOL`
 * `OVERWRITECLIURL`
+
+`OVERWRITEHOST` is intentionally omitted so Nextcloud serves both the public and local hostnames from the incoming trusted request.
 
 ---
 
@@ -109,5 +111,5 @@ stack validate nextcloud
 * the checked-in stack uses the official Apache image rather than Nextcloud AIO
 * MariaDB and Redis stay internal-only on the `internal` network
 * the current repo-native stack does not add extra companion services such as Office, Talk, or a separate cron worker
-* the public route intentionally does not use `${TRAEFIK_AUTH_MIDDLEWARE}` because native Nextcloud clients and WebDAV need to authenticate against Nextcloud itself
+* both routes intentionally do not use `${TRAEFIK_AUTH_MIDDLEWARE}` because native Nextcloud clients and WebDAV need to authenticate against Nextcloud itself
 * upstream warns that major upgrades must be performed one major version at a time; keep that in mind when changing the pinned `nextcloud` tag
