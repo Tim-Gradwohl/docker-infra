@@ -153,7 +153,7 @@ labels:
   - traefik.http.routers.${APP_ID}.entrypoints=websecure
   - traefik.http.routers.${APP_ID}.tls=true
   - traefik.http.routers.${APP_ID}.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
-  - traefik.http.routers.${APP_ID}.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
+  - traefik.http.routers.${APP_ID}.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
   - traefik.http.services.${APP_ID}.loadbalancer.server.port=80
 ```
 
@@ -271,7 +271,7 @@ Protected public services should use the shared auth middleware variable or the 
 Typical pattern:
 
 ```yaml
-traefik.http.routers.${APP_ID}.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
+traefik.http.routers.${APP_ID}.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
 ```
 
 ### LAN-only middleware

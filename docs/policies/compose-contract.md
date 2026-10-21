@@ -166,7 +166,7 @@ labels:
   - traefik.http.routers.${APP_ID}.entrypoints=websecure
   - traefik.http.routers.${APP_ID}.tls=true
   - traefik.http.routers.${APP_ID}.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
-  - traefik.http.routers.${APP_ID}.middlewares=${TRAEFIK_AUTH_MIDDLEWARE}
+  - traefik.http.routers.${APP_ID}.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
   - traefik.http.services.${APP_ID}.loadbalancer.server.port=80
 ```
 
@@ -432,6 +432,8 @@ Rules:
 ## Template patterns
 
 ### Public web app template
+
+The build contexts and UI/API split below are illustrative. Replace them with the actual stack layout and listening port.
 
 ```yaml
 name: ${APP_ID}

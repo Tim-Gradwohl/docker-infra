@@ -5,6 +5,7 @@ This runbook defines the **standard procedure to publish a new public app** in t
 It follows:
 - `AGENTS.md` (policy & constraints)
 - `docs/policies/compose-contract.md` (Compose contract)
+- `docs/checklists/new-stack.md` (new stack creation checklist)
 
 ---
 
@@ -22,13 +23,13 @@ Use this runbook when:
 
 A public app is reachable via:
 
-Cloudflare → Tunnel → Traefik → Authentik → Service
+Cloudflare → Tunnel → Traefik → Authentik (unless a documented exemption applies) → Service
 
 It must:
 - be reachable via public DNS
 - be routed through Traefik
 - use HTTPS
-- optionally be protected by Authentik
+- use the shared auth middleware unless an exemption is documented in the stack README
 
 ---
 
@@ -39,7 +40,7 @@ Before starting, verify:
 - domain exists in Cloudflare
 - tunnel is configured and running (`cloudflared`)
 - Traefik is running and connected to `proxy`
-- Authentik is operational (if auth is required)
+- Authentik is operational (unless the stack has a documented auth exemption)
 
 If any of these are missing → STOP and fix infrastructure first.
 
@@ -57,8 +58,9 @@ Add:
 - `compose.yml`
 - `.env` (if needed)
 - `README.md`
+- `service.meta.json` (required public catalog metadata)
 
-Use the **public app template** from `compose-contract.md`.
+Use the **Public web app template** from `docs/policies/compose-contract.md`.
 
 ---
 
@@ -91,7 +93,7 @@ Verify labels on routed service:
 - `entrypoints=websecure`
 - `tls=true`
 - correct certresolver
-- auth middleware (if required)
+- shared auth middleware (unless a documented exemption applies)
 
 Ensure:
 - service is attached to `proxy`
@@ -187,7 +189,7 @@ Confirm:
 
 - no unintended ports exposed
 - service not publicly reachable outside Traefik
-- auth middleware applied (if required)
+- shared auth middleware applied (unless a documented exemption applies)
 
 ---
 
@@ -196,12 +198,17 @@ Confirm:
 Update:
 
 - `apps/<app>/README.md`
+- `apps/<app>/service.meta.json`
 - any relevant docs
 
 Document:
+- stack class
 - purpose
-- ports (internal)
+- required environment variables
+- exposed hostname
+- internal ports
 - volumes
+- dependencies
 - special requirements
 - exceptions to policy
 
@@ -263,9 +270,10 @@ A public app is complete when:
 
 - reachable via HTTPS
 - correctly routed via Traefik
-- auth works (if enabled)
+- auth works (unless a documented exemption applies)
 - no direct port exposure
 - follows compose contract
+- `service.meta.json` exists and is keyed by the exact published hostname
 - documentation is updated
 
 ---

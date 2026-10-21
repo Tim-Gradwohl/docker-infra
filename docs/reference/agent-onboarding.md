@@ -23,14 +23,15 @@ Read in this order:
 3. `docs/policies/routing-contract.md`
 4. `docs/policies/env-contract.md`
 5. `docs/reference/known-exceptions.md`
-6. target stack files:
+6. `docs/checklists/new-stack.md` when creating a new stack
+7. target stack files:
    * `apps/<stack>/compose.yml`
    * `apps/<stack>/README.md`
    * `apps/<stack>/service.meta.json` for public stacks
-7. `gateway/README.md` if routing, auth, or ingress is involved
-8. relevant runbooks under `docs/runbooks/`
-9. `ai-context.md` for supplemental orientation only
-10. `docs/context/docker_stack_v3.9.57.txt` for historical background only
+8. `gateway/README.md` if routing, auth, or ingress is involved
+9. relevant runbooks under `docs/runbooks/`
+10. `ai-context.md` for supplemental orientation only
+11. `docs/context/docker_stack_v3.9.57.txt` for historical background only
 
 ---
 

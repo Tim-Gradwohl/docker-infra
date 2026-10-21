@@ -281,23 +281,7 @@ apps/<stack>/service.meta.json
 
 This file is required for public stacks so landing and other service-catalog consumers have stable human-facing metadata.
 
-Minimum template:
-
-```json
-{
-  "app.example.com": {
-    "name": "Example App",
-    "description": "Short human-facing summary",
-    "icon": "app-icon",
-    "category": "Category",
-    "order": 30,
-    "tags": [
-      "keyword1",
-      "keyword2"
-    ]
-  }
-}
-```
+Use the canonical template in `docs/policies/compose-contract.md` under **Service catalog metadata contract**. Minimum required fields are `name`, `description`, `icon`, `category`, `order`, and `tags`; `notes` is optional.
 
 Verify:
 
