@@ -34,7 +34,7 @@ Reason:
 
 Image:
 
-* `jellyfin/jellyfin:10.11`
+* `jellyfin/jellyfin:latest`
 
 ---
 

@@ -14,6 +14,11 @@
 - Do not include full procedures, incident reports, or trivial formatting changes.
 - Use only the sections that apply: `Added`, `Changed`, `Fixed`, `Removed`, `Notes`.
 
+## 3.9.82 Track Jellyfin Latest Image
+
+### Changed
+- `jellyfin` now tracks the `jellyfin/jellyfin:latest` image tag
+
 ## 3.9.80 Public/Local Domain Split And Metadata Scaffolding
 
 ### Added

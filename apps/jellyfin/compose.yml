@@ -2,7 +2,7 @@ name: ${APP_ID}
 
 services:
   jellyfin:
-    image: jellyfin/jellyfin:10.11
+    image: jellyfin/jellyfin:latest
     container_name: ${APP_ID}
     restart: unless-stopped
     security_opt:
