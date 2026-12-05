@@ -34,6 +34,13 @@ services:
       - traefik.http.routers.${APP_ID}-public.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.${APP_ID}-public.service=${APP_ID}
 
+      # Native Jellyfin apps (HTTPS, NO Authentik)
+      - traefik.http.routers.${APP_ID}-app.rule=Host(`${APP_HOST}-app.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-app.entrypoints=websecure
+      - traefik.http.routers.${APP_ID}-app.tls=true
+      - traefik.http.routers.${APP_ID}-app.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
+      - traefik.http.routers.${APP_ID}-app.service=${APP_ID}
+
       # Local route (HTTPS + Authentik)
       - traefik.http.routers.${APP_ID}-local.rule=Host(`${APP_HOST}.${LOCAL_DOMAIN}`)
       - traefik.http.routers.${APP_ID}-local.entrypoints=websecure

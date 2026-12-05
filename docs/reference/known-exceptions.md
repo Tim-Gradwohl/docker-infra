@@ -98,6 +98,13 @@ Use this format for each entry:
 - **Risk:** the public and local routes are not protected by the repo-wide Authentik middleware chain at the proxy layer
 - **Guardrails:** the route remains HTTPS-only behind Traefik; Home Assistant still requires its own application authentication; the stack README documents the required reverse-proxy `trusted_proxies` configuration
 
+#### Stack: jellyfin
+- **Exception type:** native-client route without shared auth middleware
+- **Files:** `apps/jellyfin/compose.yml`, `apps/jellyfin/README.md`
+- **Reason:** Jellyfin native clients cannot complete the Authentik ForwardAuth flow and must authenticate directly against Jellyfin
+- **Risk:** the native-client hostname is reachable without proxy-layer Authentik and relies entirely on Jellyfin setup and application authentication
+- **Guardrails:** only `${APP_HOST}-app.${PUBLIC_DOMAIN}` omits shared auth; the public web and local routes retain Authentik; every route remains HTTPS-only behind Traefik; the stack does not publish container ports; the stack README documents the direct-auth hostname
+
 #### Stack: gateway
 - **Exception type:** intentional published HTTP(S) ports and Docker socket access
 - **Files:** `gateway/compose.yml`, `gateway/README.md`

@@ -10,6 +10,18 @@
       "media"
     ]
   },
+  "jellyfin-app.timopoly.com": {
+    "name": "Jellyfin",
+    "description": "Media server for native clients",
+    "category": "Media",
+    "icon": "film",
+    "order": 41,
+    "tags": [
+      "streaming",
+      "media",
+      "native"
+    ]
+  },
   "jellyfin.int.timopoly.com": {
     "name": "Jellyfin",
     "description": "Media server",

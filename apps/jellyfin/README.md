@@ -16,14 +16,15 @@ Configured libraries:
 
 ## Stack Class
 
-Public/local app.
+Public app with Authentik-protected web routes and a direct-auth native-client route.
 
 Reason:
 
 * routed through Traefik on `proxy`
-* protected with `${TRAEFIK_AUTH_MIDDLEWARE}`
+* the public web and local routes are protected with `${TRAEFIK_AUTH_MIDDLEWARE}`
+* the dedicated native-client hostname authenticates directly against Jellyfin because ForwardAuth interferes with native app login flows
 * no direct HTTP port exposure
-* routed on both `${PUBLIC_DOMAIN}` and `${LOCAL_DOMAIN}`
+* routed on `${PUBLIC_DOMAIN}`, `${LOCAL_DOMAIN}`, and a native-client hostname
 
 ---
 
@@ -41,10 +42,15 @@ Image:
 
 Access:
 
-* `https://${APP_HOST}.${PUBLIC_DOMAIN}`
-* `https://${APP_HOST}.${LOCAL_DOMAIN}`
+* Web UI: `https://${APP_HOST}.${PUBLIC_DOMAIN}` (Authentik)
+* Local web UI: `https://${APP_HOST}.${LOCAL_DOMAIN}` (Authentik)
+* Native clients: `https://${APP_HOST}-app.${PUBLIC_DOMAIN}` (Jellyfin authentication)
 
 Traefik forwards traffic to container port `8096`.
+
+The native-client route intentionally omits the shared Authentik middleware.
+Configure native clients with the `-app` hostname and sign in with a Jellyfin
+account.
 
 ---
 
@@ -97,7 +103,8 @@ stack validate jellyfin
 
 ## Notes
 
-* the stack uses the official `JELLYFIN_PublishedServerUrl` setting so clients see the Traefik URL instead of the internal container address
+* `JELLYFIN_PublishedServerUrl` advertises the Authentik-protected public web URL; clients that need direct Jellyfin authentication should explicitly use the `-app` hostname
+* the `-app` route bypasses Authentik only for Jellyfin native-client compatibility and still requires application-level Jellyfin authentication
 * DLNA is not enabled in this repo-native stack because the Jellyfin docs require host networking for DLNA, which is outside the normal repo policy
 * UDP autodiscovery is also not exposed by default; clients should connect with the configured hostname
 * startup was verified with `stack doctor jellyfin`; the earlier `/config/log` permission crash was resolved by removing the forced `user:` override
