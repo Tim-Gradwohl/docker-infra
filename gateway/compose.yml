@@ -1,10 +1,42 @@
 name: gateway
 
 services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    container_name: gateway_tailscale
+    restart: unless-stopped
+    environment:
+      - TS_AUTHKEY=${TAILSCALE_AUTHKEY:?set in shared/.env.secrets}
+      - TS_AUTH_ONCE=true
+      - TS_HOSTNAME=${TAILSCALE_HOSTNAME:-jellyfin-tailscale}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=true
+      - TS_ACCEPT_DNS=false
+      - TS_SERVE_CONFIG=/config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    networks:
+      proxy:
+        aliases:
+          - gateway_traefik
+    ports:
+      - "80:80"
+      - "443:443"
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
   traefik:
     image: traefik:v3.6.4
     container_name: gateway_traefik
     restart: unless-stopped
+    depends_on:
+      - tailscale
+    network_mode: service:tailscale
 
     command:
       - --api=true
@@ -21,6 +53,7 @@ services:
       # Entrypoints
       - --entrypoints.web.address=:80
       - --entrypoints.websecure.address=:443
+      - --entrypoints.tailscale.address=:8443
 
       # Redirect all HTTP -> HTTPS
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
@@ -49,11 +82,6 @@ services:
       - --entrypoints.websecure.forwardedheaders.trustedips=172.18.0.0/16
       - --entrypoints.websecure.forwardedheaders.insecure=false
 
-    ports:
-      - "80:80"
-      - "443:443"
-      # removed 8080:8080 (dashboard will be routed + protected)
-
     environment:
       # Cloudflare API token for DNS-01 challenge
       - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
@@ -67,9 +95,6 @@ services:
 
       # ACME storage (Let's Encrypt)
       - /home/tim/stacks/gateway/acme:/etc/traefik/acme
-
-    networks:
-      - proxy
 
     labels:
       - traefik.enable=true
@@ -96,7 +121,8 @@ services:
       - traefik.http.routers.traefik-secure.tls.domains[0].main=${PUBLIC_DOMAIN}
       - traefik.http.routers.traefik-secure.tls.domains[0].sans=*.${PUBLIC_DOMAIN}
 
-     
+volumes:
+  tailscale-state:
 
 networks:
   proxy:

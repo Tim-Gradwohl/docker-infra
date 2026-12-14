@@ -16,15 +16,18 @@ Configured libraries:
 
 ## Stack Class
 
-Public app with Authentik-protected web routes and a direct-auth native-client route.
+Tailnet-only remote app with an Authentik-protected LAN route.
 
 Reason:
 
 * routed through Traefik on `proxy`
-* the public web and local routes are protected with `${TRAEFIK_AUTH_MIDDLEWARE}`
-* the dedicated native-client hostname authenticates directly against Jellyfin because ForwardAuth interferes with native app login flows
+* remote access is provided through the gateway Tailscale node rather than Cloudflare Tunnel
+* the Tailscale hostname resolves to the gateway Tailscale IP through a Cloudflare DNS-only A record
+* Tailscale carries TLS through to Traefik, preserving the certificate issued for the `timopoly.com` hostname
+* the Tailscale route does not use Authentik because Tailscale membership and Jellyfin application authentication protect it
+* the local route remains protected with `${TRAEFIK_AUTH_MIDDLEWARE}`
 * no direct HTTP port exposure
-* routed on `${PUBLIC_DOMAIN}`, `${LOCAL_DOMAIN}`, and a native-client hostname
+* not present in Cloudflare Tunnel ingress
 
 ---
 
@@ -42,15 +45,25 @@ Image:
 
 Access:
 
-* Web UI: `https://${APP_HOST}.${PUBLIC_DOMAIN}` (Authentik)
+* Tailscale clients: `https://jellyfin.tailscale.timopoly.com` (Jellyfin authentication, no Authentik)
 * Local web UI: `https://${APP_HOST}.${LOCAL_DOMAIN}` (Authentik)
-* Native clients: `https://${APP_HOST}-app.${PUBLIC_DOMAIN}` (Jellyfin authentication)
 
 Traefik forwards traffic to container port `8096`.
 
-The native-client route intentionally omits the shared Authentik middleware.
-Configure native clients with the `-app` hostname and sign in with a Jellyfin
-account.
+The `jellyfin.tailscale.timopoly.com` route intentionally omits the shared
+Authentik middleware. Configure browsers and native clients with that hostname
+and sign in with a Jellyfin account. Devices must be connected to the Tailscale
+tailnet; public DNS resolves the hostname to a `100.x` Tailscale address that is
+not routable from the public internet.
+
+### Prerequisites
+
+* the gateway Tailscale node must be authenticated and running
+* `TAILSCALE_AUTHKEY` must be set in `shared/.env.secrets`
+* Cloudflare DNS must contain a DNS-only `A` record for
+  `jellyfin.tailscale.timopoly.com` pointing to the gateway Tailscale IPv4 address
+* the record must not be proxied and the hostname must not be present in
+  Cloudflare Tunnel ingress
 
 ---
 
@@ -78,6 +91,7 @@ Notes:
 Deploy or update:
 
 ```bash
+stack up gateway
 stack up jellyfin
 ```
 
@@ -103,8 +117,9 @@ stack validate jellyfin
 
 ## Notes
 
-* `JELLYFIN_PublishedServerUrl` advertises the Authentik-protected public web URL; clients that need direct Jellyfin authentication should explicitly use the `-app` hostname
-* the `-app` route bypasses Authentik only for Jellyfin native-client compatibility and still requires application-level Jellyfin authentication
+* `JELLYFIN_PublishedServerUrl` advertises the Tailscale-only remote URL
+* the Tailscale route bypasses Authentik and still requires application-level Jellyfin authentication
+* Tailscale ACLs should restrict the intended users or devices to the gateway node on HTTPS port 443
 * DLNA is not enabled in this repo-native stack because the Jellyfin docs require host networking for DLNA, which is outside the normal repo policy
 * UDP autodiscovery is also not exposed by default; clients should connect with the configured hostname
 * startup was verified with `stack doctor jellyfin`; the earlier `/config/log` permission crash was resolved by removing the forced `user:` override

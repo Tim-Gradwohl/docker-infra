@@ -14,6 +14,24 @@
 - Do not include full procedures, incident reports, or trivial formatting changes.
 - Use only the sections that apply: `Added`, `Changed`, `Fixed`, `Removed`, `Notes`.
 
+## 3.9.83 Jellyfin Tailscale Ingress
+
+### Added
+- `gateway` now runs a persistent userspace Tailscale node and exposes a private Traefik `tailscale` entrypoint for raw TCP forwarding
+
+### Changed
+- Jellyfin remote routing is configured for `jellyfin.tailscale.timopoly.com` instead of Cloudflare Tunnel
+- the Jellyfin Tailscale route keeps Traefik TLS and intentionally omits Authentik
+- Cloudflare DNS now publishes `jellyfin.tailscale.timopoly.com` as a DNS-only `A` record to the gateway Tailscale address
+
+### Removed
+- the Jellyfin `jellyfin.timopoly.com` and `jellyfin-app.timopoly.com` Traefik routers
+- the obsolete `jellyfin.timopoly.com` and `jellyfin-app.timopoly.com` Cloudflare DNS records
+
+### Notes
+- `TAILSCALE_AUTHKEY` is required in `shared/.env.secrets`
+- the historical Jellyfin Cloudflare Tunnel ingress entries were removed after the DNS cutover
+
 ## 3.9.82 Track Jellyfin Latest Image
 
 ### Changed

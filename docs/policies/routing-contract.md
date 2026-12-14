@@ -38,6 +38,22 @@ Client -> Cloudflare DNS -> cloudflared -> Traefik -> middleware -> target servi
 
 Client -> LAN DNS / local hostname -> Traefik -> middleware -> target service
 
+### Tailnet-only app path
+
+Tailscale client -> Tailscale gateway -> raw TCP forward -> Traefik tailnet
+entrypoint -> target service
+
+Requirements:
+
+- the hostname uses a DNS-only Cloudflare `A` record pointing to the gateway
+  Tailscale address
+- the hostname must not use Cloudflare proxying or Cloudflare Tunnel ingress
+- Tailscale forwards raw TCP to a dedicated private Traefik entrypoint so
+  Traefik continues to terminate TLS and serve the hostname certificate
+- only intended tailnet hostnames use the private entrypoint
+- proxy-layer Authentik is optional only when documented as a known exception
+  and Tailscale ACLs limit access to the intended users or devices
+
 ### Internal-only path
 
 No end-user route. Service is reachable only by other containers or explicitly documented admin tooling.

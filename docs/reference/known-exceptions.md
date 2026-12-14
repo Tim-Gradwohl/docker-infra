@@ -99,11 +99,11 @@ Use this format for each entry:
 - **Guardrails:** the route remains HTTPS-only behind Traefik; Home Assistant still requires its own application authentication; the stack README documents the required reverse-proxy `trusted_proxies` configuration
 
 #### Stack: jellyfin
-- **Exception type:** native-client route without shared auth middleware
+- **Exception type:** tailnet-only route without shared auth middleware
 - **Files:** `apps/jellyfin/compose.yml`, `apps/jellyfin/README.md`
-- **Reason:** Jellyfin native clients cannot complete the Authentik ForwardAuth flow and must authenticate directly against Jellyfin
-- **Risk:** the native-client hostname is reachable without proxy-layer Authentik and relies entirely on Jellyfin setup and application authentication
-- **Guardrails:** only `${APP_HOST}-app.${PUBLIC_DOMAIN}` omits shared auth; the public web and local routes retain Authentik; every route remains HTTPS-only behind Traefik; the stack does not publish container ports; the stack README documents the direct-auth hostname
+- **Reason:** Jellyfin web and native clients authenticate directly against Jellyfin; the remote route is reachable only through a Tailscale node shared with intended users or devices
+- **Risk:** tailnet members can reach the Jellyfin route without proxy-layer Authentik and rely on Tailscale ACLs plus Jellyfin application authentication
+- **Guardrails:** only `jellyfin.tailscale.timopoly.com` omits shared auth; the local route retains Authentik; the remote hostname uses a DNS-only Cloudflare record pointing to the gateway Tailscale address and must not be configured in Cloudflare Tunnel ingress; every route remains HTTPS-only behind Traefik; the stack does not publish container ports
 
 #### Stack: gateway
 - **Exception type:** intentional published HTTP(S) ports and Docker socket access

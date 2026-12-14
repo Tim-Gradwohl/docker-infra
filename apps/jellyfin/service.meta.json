@@ -1,25 +1,14 @@
 {
-  "jellyfin.timopoly.com": {
+  "jellyfin.tailscale.timopoly.com": {
     "name": "Jellyfin",
-    "description": "Media server",
-    "category": "Media",
-    "icon": "film",
-    "order": 41,
-    "tags": [
-      "streaming",
-      "media"
-    ]
-  },
-  "jellyfin-app.timopoly.com": {
-    "name": "Jellyfin",
-    "description": "Media server for native clients",
+    "description": "Tailscale media server",
     "category": "Media",
     "icon": "film",
     "order": 41,
     "tags": [
       "streaming",
       "media",
-      "native"
+      "tailscale"
     ]
   },
   "jellyfin.int.timopoly.com": {
