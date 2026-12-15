@@ -30,8 +30,8 @@ User
 
 ## Containers
 
-* `yt2midi_v3_ui`
-* `yt2midi_v3_api`
+* `ui` → nginx static frontend
+* `api` → FastAPI backend with GPU transcription
 
 ---
 
@@ -53,6 +53,14 @@ Notes:
 
 * requires working NVIDIA setup in Docker
 * designed for Pascal (GTX 1060 compatible)
+
+---
+
+## Build
+
+The API image uses the `./api` build context and `apps/yt2midi_v3/api/Dockerfile`.
+`yt-dlp` is pinned to `2026.10.21` in `apps/yt2midi_v3/api/requirements.txt` for
+reproducible downloads.
 
 ---
 
@@ -139,6 +147,8 @@ Purpose:
 * input files
 * generated MIDI/audio outputs
 
+Generated job files are written to `/mnt/d/Docker/yt2midi_v3/data/out/<job-id>/`.
+
 ---
 
 ## Operations
@@ -147,6 +157,12 @@ Purpose:
 
 ```bash id="e1e8f2"
 stack up yt2midi_v3
+```
+
+### Rebuild after dependency or Dockerfile changes
+
+```bash
+stack up yt2midi_v3 --build
 ```
 
 ### Logs
@@ -240,24 +256,3 @@ Cause:
 * Gateway → `gateway/README.md`
 * Ingress → `docs/architecture/ingress-cloudflare-traefik.md`
 * System context → `ai-context.md`
-
-
-# yt2midi (minimal UI + Docker)
-
-This repo serves a static web UI (Nginx) and a FastAPI backend that downloads YouTube audio (yt-dlp),
-extracts MP3, and generates MIDI via Transkun.
-
-## Run (local)
-
-```bash
-docker compose up --build
-```
-
-Open: http://localhost:8080
-
-Output files land in `/mnt/d/Docker/yt2midi_v3/data/out/<job-id>/`.
-
-## Notes
-
-- For GPU support you need NVIDIA Container Toolkit; then uncomment the GPU section in `compose.yaml`.
-- The UI polls job status and shows a progress bar to avoid "is it stuck?" confusion.

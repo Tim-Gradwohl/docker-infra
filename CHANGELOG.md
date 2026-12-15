@@ -14,6 +14,15 @@
 - Do not include full procedures, incident reports, or trivial formatting changes.
 - Use only the sections that apply: `Added`, `Changed`, `Fixed`, `Removed`, `Notes`.
 
+## 3.9.85 Fix yt2midi v3 build and pin yt-dlp
+
+### Changed
+- `yt2midi_v3` pins `yt-dlp` to `2026.10.21` for deterministic dependency updates
+
+### Fixed
+- the API Compose build resolves `apps/yt2midi_v3/api/Dockerfile` from the `./api` build context
+- the `yt2midi_v3` README now reflects the current GPU, Traefik, and build configuration
+
 ## 3.9.84 Host-level Tailscale Serve Ingress
 
 ### Added

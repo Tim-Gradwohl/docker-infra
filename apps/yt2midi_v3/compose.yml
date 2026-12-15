@@ -37,7 +37,7 @@ services:
   api:
     build:
       context: ./api
-      dockerfile: ./api/Dockerfile
+      dockerfile: ./Dockerfile
     restart: unless-stopped
     gpus: all
     environment:
