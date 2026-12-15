@@ -103,14 +103,14 @@ Use this format for each entry:
 - **Files:** `apps/jellyfin/compose.yml`, `apps/jellyfin/README.md`
 - **Reason:** Jellyfin web and native clients authenticate directly against Jellyfin; the remote route is reachable only through a Tailscale node shared with intended users or devices
 - **Risk:** tailnet members can reach the Jellyfin route without proxy-layer Authentik and rely on Tailscale ACLs plus Jellyfin application authentication
-- **Guardrails:** only `jellyfin.tailscale.timopoly.com` omits shared auth; the local route retains Authentik; the remote hostname uses a DNS-only Cloudflare record pointing to the gateway Tailscale address and must not be configured in Cloudflare Tunnel ingress; every route remains HTTPS-only behind Traefik; the stack does not publish container ports
+- **Guardrails:** only `docker.liger-lydian.ts.net/jellyfin` omits shared auth; the local route retains Authentik; Tailscale Serve terminates HTTPS using a Tailscale-managed certificate and forwards HTTP only to Traefik's localhost-bound `tailscale` entrypoint; the tailnet route has no Cloudflare DNS, certificate, or Tunnel dependency; the stack does not publish container ports
 
 #### Stack: gateway
 - **Exception type:** intentional published HTTP(S) ports and Docker socket access
 - **Files:** `gateway/compose.yml`, `gateway/README.md`
-- **Reason:** Gateway is the designated ingress component; Traefik must publish entrypoint ports and access the Docker provider
+- **Reason:** Gateway is the designated ingress component; Traefik must publish public/LAN entrypoint ports, expose a localhost-only HTTP entrypoint for host Tailscale Serve, and access the Docker provider
 - **Risk:** this component has the highest exposure in the repo and broad visibility into routed services
-- **Guardrails:** gateway is the only intended public HTTP(S) entrypoint; Docker socket access is read-only; the role and exposure model are documented
+- **Guardrails:** Traefik publishes 80/443 for public/LAN ingress and 8080 only on `127.0.0.1` for Tailscale Serve; the tailnet entrypoint is HTTP-only because Tailscale terminates TLS before forwarding; Docker socket access is read-only; the role and exposure model are documented
 
 ---
 

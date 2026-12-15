@@ -40,17 +40,21 @@ Client -> LAN DNS / local hostname -> Traefik -> middleware -> target service
 
 ### Tailnet-only app path
 
-Tailscale client -> Tailscale gateway -> raw TCP forward -> Traefik tailnet
-entrypoint -> target service
+Tailscale client -> MagicDNS -> host Tailscale Serve (TLS termination) ->
+Traefik HTTP-only tailnet entrypoint on localhost -> target service
 
 Requirements:
 
-- the hostname uses a DNS-only Cloudflare `A` record pointing to the gateway
-  Tailscale address
-- the hostname must not use Cloudflare proxying or Cloudflare Tunnel ingress
-- Tailscale forwards raw TCP to a dedicated private Traefik entrypoint so
-  Traefik continues to terminate TLS and serve the hostname certificate
-- only intended tailnet hostnames use the private entrypoint
+- Tailscale runs on the host rather than in a gateway container
+- the tailnet node has a stable MagicDNS hostname and HTTPS certificates enabled
+- Tailscale Serve terminates TLS with a Tailscale-managed certificate and
+  forwards HTTP to a dedicated Traefik entrypoint published only on
+  `127.0.0.1`
+- services share the node's MagicDNS hostname and use explicit `PathPrefix`
+  rules; the target application must support running under a base path
+- tailnet routes do not depend on Cloudflare DNS, Cloudflare Tunnel ingress, or
+  the Cloudflare ACME resolver
+- only intended tailnet services use the private entrypoint
 - proxy-layer Authentik is optional only when documented as a known exception
   and Tailscale ACLs limit access to the intended users or devices
 

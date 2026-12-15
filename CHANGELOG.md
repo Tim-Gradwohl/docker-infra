@@ -14,6 +14,28 @@
 - Do not include full procedures, incident reports, or trivial formatting changes.
 - Use only the sections that apply: `Added`, `Changed`, `Fixed`, `Removed`, `Notes`.
 
+## 3.9.84 Host-level Tailscale Serve Ingress
+
+### Added
+- `gateway` publishes a localhost-only HTTP `tailscale` entrypoint for host-level Tailscale Serve
+- Jellyfin is routed at `https://docker.liger-lydian.ts.net/jellyfin` through Tailscale MagicDNS and path-based Traefik routing
+
+### Changed
+- Tailscale moved out of the `gateway` Compose project to the Ubuntu 24.04 WSL2 host
+- Tailscale Serve terminates tailnet TLS with a Tailscale-managed certificate and forwards HTTP to Traefik on `127.0.0.1:8080`
+- existing Cloudflare Tunnel and LAN routing remain on Traefik `web` and `websecure`
+- Jellyfin sets the `/jellyfin` base URL and keeps its Authentik-protected local route with a root-to-`/jellyfin` redirect
+
+### Removed
+- the `gateway_tailscale` container, `tailscale-state` volume wiring, and raw TCP `serve.json` forwarding configuration
+- the `jellyfin.tailscale.timopoly.com` repository routing and Cloudflare DNS-only ACME dependency
+
+### Notes
+- Ubuntu WSL2 must start at Windows sign-in and run `tailscaled` and Tailscale Serve
+- `TAILSCALE_HOSTNAME` and `TAILSCALE_DOMAIN` in `shared/.env.global` define the tailnet hostname
+- Jellyfin must be configured with `BaseUrl=/jellyfin`
+- the unused container-only `TAILSCALE_AUTHKEY` was removed from `shared/.env.secrets`
+
 ## 3.9.83 Jellyfin Tailscale Ingress
 
 ### Added

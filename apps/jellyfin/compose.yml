@@ -10,7 +10,7 @@ services:
 
     environment:
       - TZ=${TZ:-Europe/Berlin}
-      - JELLYFIN_PublishedServerUrl=https://${APP_HOST}.tailscale.${PUBLIC_DOMAIN}
+      - JELLYFIN_PublishedServerUrl=https://${TAILSCALE_HOSTNAME}.${TAILSCALE_DOMAIN}/jellyfin
 
     volumes:
       - ./data/config:/config
@@ -26,11 +26,9 @@ services:
       - traefik.enable=true
       - traefik.docker.network=proxy
 
-      # Tailnet-only remote route (HTTPS, NO Authentik)
-      - traefik.http.routers.${APP_ID}-tailscale.rule=Host(`${APP_HOST}.tailscale.${PUBLIC_DOMAIN}`)
+      # Tailnet-only remote route (TLS ends at host Tailscale Serve; HTTP-only entrypoint; NO Authentik)
+      - traefik.http.routers.${APP_ID}-tailscale.rule=Host(`${TAILSCALE_HOSTNAME}.${TAILSCALE_DOMAIN}`) && PathPrefix(`/jellyfin`)
       - traefik.http.routers.${APP_ID}-tailscale.entrypoints=tailscale
-      - traefik.http.routers.${APP_ID}-tailscale.tls=true
-      - traefik.http.routers.${APP_ID}-tailscale.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
       - traefik.http.routers.${APP_ID}-tailscale.service=${APP_ID}
 
       # Local route (HTTPS + Authentik)
