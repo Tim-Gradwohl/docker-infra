@@ -33,6 +33,7 @@
 
 * [Agent Onboarding](./reference/agent-onboarding.md)
 * [Known Exceptions](./reference/known-exceptions.md)
+* [Tailscale Network State](./reference/tailscale-network-state.md)
 
 ## Context
 

@@ -29,9 +29,10 @@ Read in this order:
    * `apps/<stack>/README.md`
    * `apps/<stack>/service.meta.json`
 8. `gateway/README.md` if routing, auth, or ingress is involved
-9. relevant runbooks under `docs/runbooks/`
-10. `ai-context.md` for supplemental orientation only
-11. `docs/context/docker_stack_v3.9.57.txt` for historical background only
+9. `docs/reference/tailscale-network-state.md` when working on Tailscale or tailnet routing
+10. relevant runbooks under `docs/runbooks/`
+11. `ai-context.md` for supplemental orientation only
+12. `docs/context/docker_stack_v3.9.57.txt` for historical background only
 
 ---
 
@@ -94,6 +95,7 @@ Do not infer behavior from directory name alone.
 If the task touches ingress or auth, also read:
 
 * `gateway/README.md`
+* `docs/reference/tailscale-network-state.md`
 * `docs/architecture/authentik.md`
 * relevant files under `gateway/dynamic/`
 * relevant runbooks under `docs/runbooks/`

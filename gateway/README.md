@@ -378,6 +378,7 @@ Check:
 * Architecture → `docs/architecture/`
 * Auth → `docs/architecture/authentik.md`
 * Ingress → `docs/architecture/ingress-cloudflare-traefik.md`
+* Tailscale/network state → `docs/reference/tailscale-network-state.md`
 * Debug → `docs/runbooks/`
 * System context → `ai-context.md`
 
