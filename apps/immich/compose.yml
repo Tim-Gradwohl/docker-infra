@@ -54,6 +54,12 @@ services:
       - traefik.http.routers.immich-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.immich-local.service=immich
 
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.immich-tailscale.rule=Host(`immich.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.immich-tailscale.entrypoints=tailscale
+      - traefik.http.routers.immich-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.immich-tailscale.service=immich
+
 
 
 

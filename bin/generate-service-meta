@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Create or fill service catalog metadata from rendered Compose JSON.
 
-Reads `docker compose config --format json` from stdin, extracts every routed
-hostname, and creates or extends apps/<stack>/service.meta.json. Existing
-metadata is preserved; only missing hostname entries are added.
+Reads `docker compose config --format json` from stdin, extracts every
+public/local routed hostname, and creates or extends
+apps/<stack>/service.meta.json. Routers on the `tailscale` entrypoint are
+excluded because Tailscale Service routes are not Cloudflare/landing catalog
+entries. Existing metadata is preserved; only missing hostname entries are
+added.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from typing import Any, Dict, Iterator, Tuple
 
 ROUTER_PREFIX = "traefik.http.routers."
 ROUTER_RULE_SUFFIX = ".rule"
+ROUTER_ENTRYPOINTS_SUFFIX = ".entrypoints"
 HOST_RE = re.compile(r"Host\(`([^`]+)`\)")
 DEFAULT_OUTPUT_MODE = 0o644
 
@@ -54,9 +58,20 @@ def extract_hostnames(payload: Dict[str, Any]) -> list[str]:
         if not isinstance(service, dict):
             continue
 
-        for label, value in iter_labels(service):
+        labels = dict(iter_labels(service))
+        for label, value in labels.items():
             if not label.startswith(ROUTER_PREFIX) or not label.endswith(ROUTER_RULE_SUFFIX):
                 continue
+
+            router_name = label[len(ROUTER_PREFIX) : -len(ROUTER_RULE_SUFFIX)]
+            entrypoints = labels.get(
+                f"{ROUTER_PREFIX}{router_name}{ROUTER_ENTRYPOINTS_SUFFIX}", ""
+            )
+            if "tailscale" in {
+                entrypoint.strip() for entrypoint in entrypoints.split(",")
+            }:
+                continue
+
             for hostname in HOST_RE.findall(value):
                 hostname = hostname.strip().rstrip(".")
                 if hostname:

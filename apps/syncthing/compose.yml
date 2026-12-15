@@ -47,6 +47,12 @@ services:
       - traefik.http.routers.syncthing-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.syncthing-local.service=syncthing
 
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.syncthing-tailscale.rule=Host(`syncthing.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.syncthing-tailscale.entrypoints=tailscale
+      - traefik.http.routers.syncthing-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.syncthing-tailscale.service=syncthing
+
 
     restart: unless-stopped
 

@@ -40,6 +40,12 @@ services:
       - traefik.http.routers.ytptube-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.ytptube-local.service=ytptube
 
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.ytptube-tailscale.rule=Host(`ytptube.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.ytptube-tailscale.entrypoints=tailscale
+      - traefik.http.routers.ytptube-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.ytptube-tailscale.service=ytptube
+
 
 networks:
   proxy:

@@ -18,3 +18,4 @@ Routes:
 
 * public: `https://yt2midi-v2.${PUBLIC_DOMAIN}`
 * local: `https://yt2midi-v2.${LOCAL_DOMAIN}`
+* tailnet: `https://yt2midi-v2.${TAILSCALE_DOMAIN}/` (Tailscale Service)

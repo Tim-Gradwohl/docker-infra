@@ -21,7 +21,7 @@ Public app.
 Reason:
 
 * the stack is routed through Traefik
-* the router rules cover `Host(\`gitea.${PUBLIC_DOMAIN}\`)` and `Host(\`gitea.${LOCAL_DOMAIN}\`)`
+* the router rules cover public, local, and Tailscale Service hostnames
 * the routed service joins the external `proxy` network
 * the route uses `websecure` with TLS enabled
 
@@ -57,15 +57,18 @@ Router rules:
 
 * public: `Host(\`gitea.${PUBLIC_DOMAIN}\`)`
 * local: `Host(\`gitea.${LOCAL_DOMAIN}\`)`
+* tailnet: `Host(\`gitea.${TAILSCALE_DOMAIN}\`)` on the HTTP-only `tailscale` entrypoint
 
 Entrypoint:
 
-* `websecure`
+* `websecure` for public/local routes
+* `tailscale` (HTTP-only) for the tailnet Service route
 
 TLS:
 
-* enabled
+* enabled on `websecure`
 * certresolver: `cloudflare`
+* TLS for the tailnet route terminates at the Tailscale Service
 
 Traefik service target:
 
@@ -78,7 +81,7 @@ No direct host HTTP port is published in this stack.
 
 ## Middleware
 
-Neither Gitea route uses `${TRAEFIK_AUTH_MIDDLEWARE}` because HTTP(S) Git clients must authenticate directly against Gitea. ForwardAuth in front of the whole route would break non-interactive `git clone` and `git push` operations.
+Gitea routes do not use `${TRAEFIK_AUTH_MIDDLEWARE}` because HTTP(S) Git clients must authenticate directly against Gitea. ForwardAuth in front of the whole route would break non-interactive `git clone` and `git push` operations.
 
 ---
 
@@ -143,9 +146,10 @@ Confirmed from the checked-in Compose file:
 
 * public Traefik route on `gitea.${PUBLIC_DOMAIN}`
 * local Traefik route on `gitea.${LOCAL_DOMAIN}`
+* tailnet Service route on `gitea.${TAILSCALE_DOMAIN}`
 * HTTPS/TLS enabled on `websecure`
 * no direct host HTTP port exposure
-* Gitea-managed authentication on both routes
+* Gitea-managed authentication on all three routes
 
 ---
 

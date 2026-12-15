@@ -78,39 +78,39 @@ Use this format for each entry:
 - **Guardrails:** the main Authentik route has no shared auth middleware; the outpost path has its own explicit router; the stack README documents this behavior
 
 #### Stack: gitea
-- **Exception type:** public and local routes without shared auth middleware
+- **Exception type:** public, local, and tailnet routes without shared auth middleware
 - **Files:** `apps/gitea/compose.yml`, `apps/gitea/README.md`
 - **Reason:** HTTP(S) Git clients must authenticate directly against Gitea; Traefik ForwardAuth in front of the whole route breaks non-interactive `git clone` and `git push`
-- **Risk:** the public and local routes are not protected by the repo-wide Authentik middleware chain at the proxy layer
-- **Guardrails:** the routes remain HTTPS-only behind Traefik; Gitea still requires its own application authentication; the stack README documents why the middleware is intentionally absent
+- **Risk:** all three routes are not protected by the repo-wide Authentik middleware chain at the proxy layer; the tailnet route also relies on Tailscale grants/ACLs
+- **Guardrails:** public/local routes remain HTTPS-only behind Traefik; the tailnet Service terminates HTTPS; Gitea still requires its own application authentication; the stack README documents why the middleware is intentionally absent
 
 #### Stack: nextcloud
-- **Exception type:** public and local routes without shared auth middleware
+- **Exception type:** public, local, and tailnet routes without shared auth middleware
 - **Files:** `apps/nextcloud/compose.yml`, `apps/nextcloud/README.md`
 - **Reason:** native Nextcloud clients and WebDAV need to authenticate against Nextcloud itself; Traefik ForwardAuth in front of the whole route breaks app-compatible login flows
-- **Risk:** the public and local routes are not protected by the repo-wide Authentik middleware chain at the proxy layer
-- **Guardrails:** the route remains HTTPS-only behind Traefik; Nextcloud still requires its own application authentication; the stack README documents why the middleware is intentionally absent
+- **Risk:** all three routes are not protected by the repo-wide Authentik middleware chain at the proxy layer; the tailnet route also relies on Tailscale grants/ACLs
+- **Guardrails:** public/local routes remain HTTPS-only behind Traefik; the tailnet Service terminates HTTPS; Nextcloud still requires its own application authentication; the stack README documents why the middleware is intentionally absent
 
 #### Stack: homeassistant
-- **Exception type:** public and local routes without shared auth middleware
+- **Exception type:** public, local, and tailnet routes without shared auth middleware
 - **Files:** `apps/homeassistant/compose.yml`, `apps/homeassistant/README.md`
 - **Reason:** Home Assistant companion apps, webhooks, and the WebSocket API need to authenticate directly against Home Assistant; Traefik ForwardAuth in front of the whole route would interfere with those client flows
-- **Risk:** the public and local routes are not protected by the repo-wide Authentik middleware chain at the proxy layer
-- **Guardrails:** the route remains HTTPS-only behind Traefik; Home Assistant still requires its own application authentication; the stack README documents the required reverse-proxy `trusted_proxies` configuration
+- **Risk:** all three routes are not protected by the repo-wide Authentik middleware chain at the proxy layer; the tailnet route also relies on Tailscale grants/ACLs
+- **Guardrails:** public/local routes remain HTTPS-only behind Traefik; the tailnet Service terminates HTTPS; Home Assistant still requires its own application authentication; the stack README documents the required reverse-proxy `trusted_proxies` configuration
 
 #### Stack: jellyfin
 - **Exception type:** tailnet-only route without shared auth middleware
 - **Files:** `apps/jellyfin/compose.yml`, `apps/jellyfin/README.md`
-- **Reason:** Jellyfin web and native clients authenticate directly against Jellyfin; the remote route is reachable only through a Tailscale node shared with intended users or devices
-- **Risk:** tailnet members can reach the Jellyfin route without proxy-layer Authentik and rely on Tailscale ACLs plus Jellyfin application authentication
-- **Guardrails:** only `docker.liger-lydian.ts.net/jellyfin` omits shared auth; the local route retains Authentik; Tailscale Serve terminates HTTPS using a Tailscale-managed certificate and forwards HTTP only to Traefik's localhost-bound `tailscale` entrypoint; the tailnet route has no Cloudflare DNS, certificate, or Tunnel dependency; the stack does not publish container ports
+- **Reason:** Jellyfin web and native clients authenticate directly against Jellyfin; the remote route is reachable only through the `jellyfin` Tailscale Service
+- **Risk:** tailnet members can reach the Jellyfin Service without proxy-layer Authentik and rely on Tailscale grants/ACLs plus Jellyfin application authentication
+- **Guardrails:** only `jellyfin.liger-lydian.ts.net` omits shared auth; the local route retains Authentik; the Tailscale Service terminates HTTPS using a Tailscale-managed certificate and forwards HTTP only to Traefik's localhost-bound `tailscale` entrypoint; the tailnet route has no Cloudflare DNS, certificate, or Tunnel dependency; the stack does not publish container ports
 
 #### Stack: gateway
 - **Exception type:** intentional published HTTP(S) ports and Docker socket access
 - **Files:** `gateway/compose.yml`, `gateway/README.md`
-- **Reason:** Gateway is the designated ingress component; Traefik must publish public/LAN entrypoint ports, expose a localhost-only HTTP entrypoint for host Tailscale Serve, and access the Docker provider
+- **Reason:** Gateway is the designated ingress component; Traefik must publish public/LAN entrypoint ports, expose a localhost-only HTTP entrypoint for host Tailscale Services, and access the Docker provider
 - **Risk:** this component has the highest exposure in the repo and broad visibility into routed services
-- **Guardrails:** Traefik publishes 80/443 for public/LAN ingress and 8080 only on `127.0.0.1` for Tailscale Serve; the tailnet entrypoint is HTTP-only because Tailscale terminates TLS before forwarding; Docker socket access is read-only; the role and exposure model are documented
+- **Guardrails:** Traefik publishes 80/443 for public/LAN ingress and 8080 only on `127.0.0.1` for Tailscale Services; the tailnet entrypoint is HTTP-only because each Tailscale Service terminates TLS before forwarding; Docker socket access is read-only; the role and exposure model are documented
 
 ---
 

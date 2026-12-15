@@ -38,7 +38,11 @@ Required source-controlled metadata pattern for every app stack:
 
 - `apps/<stack>/service.meta.json`
 
-The file must include an entry for every routed hostname exposed by the stack, public or local. Use `{}` when the stack exposes no routed hostname.
+The file must include an entry for every public or local routed hostname
+exposed by the stack. Tailscale Service routes are separate per-app hostnames
+and are excluded from per-app metadata because they are not Cloudflare/landing
+catalog entries. Use `{}` when the stack exposes no public/local routed
+hostname.
 
 Metadata does not control publication. The generated landing catalog is derived from Cloudflare tunnel ingress, so metadata-only and local-only entries do not appear there unless that hostname is deliberately present in a tunnel.
 

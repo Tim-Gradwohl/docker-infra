@@ -14,6 +14,8 @@ services:
       USERMAP_UID: ${PUID:-1000}
       USERMAP_GID: ${PGID:-1000}
       PAPERLESS_URL: https://${APP_HOST}.${PUBLIC_DOMAIN}
+      PAPERLESS_ALLOWED_HOSTS: ${APP_HOST}.${PUBLIC_DOMAIN},${APP_HOST}.${LOCAL_DOMAIN},${APP_HOST}.${TAILSCALE_DOMAIN}
+      PAPERLESS_CSRF_TRUSTED_ORIGINS: https://${APP_HOST}.${PUBLIC_DOMAIN},https://${APP_HOST}.${LOCAL_DOMAIN},https://${APP_HOST}.${TAILSCALE_DOMAIN}
       PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY:?set in shared/.env.secrets}
       PAPERLESS_ADMIN_USER: ${PAPERLESS_ADMIN_USER:?set in shared/.env.secrets}
       PAPERLESS_ADMIN_PASSWORD: ${PAPERLESS_ADMIN_PASSWORD:?set in shared/.env.secrets}
@@ -57,6 +59,12 @@ services:
       - traefik.http.routers.${APP_ID}-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
       - traefik.http.routers.${APP_ID}-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.${APP_ID}-local.service=${APP_ID}
+
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.${APP_ID}-tailscale.rule=Host(`paperless.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-tailscale.entrypoints=tailscale
+      - traefik.http.routers.${APP_ID}-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.${APP_ID}-tailscale.service=${APP_ID}
 
       # Shared Paperless backend
       - traefik.http.services.${APP_ID}.loadbalancer.server.port=8000
@@ -144,6 +152,12 @@ services:
       - traefik.http.routers.${APP_ID}-llm-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.${APP_ID}-llm-local.service=${APP_ID}-llm
 
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.${APP_ID}-llm-tailscale.rule=Host(`paperless-llm.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-llm-tailscale.entrypoints=tailscale
+      - traefik.http.routers.${APP_ID}-llm-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.${APP_ID}-llm-tailscale.service=${APP_ID}-llm
+
       # Shared Open WebUI backend
       - traefik.http.services.${APP_ID}-llm.loadbalancer.server.port=8080
 
@@ -189,6 +203,12 @@ services:
       - traefik.http.routers.${APP_ID}-ai-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
       - traefik.http.routers.${APP_ID}-ai-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.${APP_ID}-ai-local.service=${APP_ID}-ai
+
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.${APP_ID}-ai-tailscale.rule=Host(`paperless-ai.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-ai-tailscale.entrypoints=tailscale
+      - traefik.http.routers.${APP_ID}-ai-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.${APP_ID}-ai-tailscale.service=${APP_ID}-ai
 
       # Shared Paperless-AI backend
       - traefik.http.services.${APP_ID}-ai.loadbalancer.server.port=3000
@@ -253,6 +273,12 @@ services:
       - traefik.http.routers.${APP_ID}-gpt-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
       - traefik.http.routers.${APP_ID}-gpt-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.${APP_ID}-gpt-local.service=${APP_ID}-gpt
+
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.${APP_ID}-gpt-tailscale.rule=Host(`paperless-gpt.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-gpt-tailscale.entrypoints=tailscale
+      - traefik.http.routers.${APP_ID}-gpt-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.${APP_ID}-gpt-tailscale.service=${APP_ID}-gpt
 
       # Shared Paperless-GPT backend
       - traefik.http.services.${APP_ID}-gpt.loadbalancer.server.port=8080

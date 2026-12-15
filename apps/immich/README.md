@@ -44,14 +44,16 @@ Example:
 ```text
 Host(photos.${PUBLIC_DOMAIN})
 Host(photos.${LOCAL_DOMAIN})
+Host(immich.${TAILSCALE_DOMAIN})
 ```
 
 Access:
 
 * public: https://photos.${PUBLIC_DOMAIN}
 * local: https://photos.${LOCAL_DOMAIN}
+* tailnet: https://immich.${TAILSCALE_DOMAIN}/
 
-Both routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
+All three routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
 
 ---
 

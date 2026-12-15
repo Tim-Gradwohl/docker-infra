@@ -46,6 +46,10 @@ services:
       - traefik.http.routers.gitea-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
       - traefik.http.routers.gitea-local.service=gitea
 
+      # Tailnet route (HTTPS terminated by Tailscale Service; Gitea-managed authentication)
+      - traefik.http.routers.gitea-tailscale.rule=Host(`gitea.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.gitea-tailscale.entrypoints=tailscale
+      - traefik.http.routers.gitea-tailscale.service=gitea
 
       # Service -> container port
       - traefik.http.services.gitea.loadbalancer.server.port=3000

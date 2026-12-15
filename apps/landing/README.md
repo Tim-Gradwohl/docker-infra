@@ -19,7 +19,7 @@ Public app.
 Reason:
 
 * the stack is routed through Traefik
-* the router rules cover `Host(\`www.${PUBLIC_DOMAIN}\`)` and `Host(\`www.${LOCAL_DOMAIN}\`)`
+* the router rules cover public, local, and Tailscale Service hostnames
 * the routed service joins the external `proxy` network
 * the route uses `websecure` with TLS enabled
 
@@ -55,10 +55,12 @@ Router rules:
 
 * public: `Host(\`www.${PUBLIC_DOMAIN}\`)`
 * local: `Host(\`www.${LOCAL_DOMAIN}\`)`
+* tailnet: `Host(\`landing.${TAILSCALE_DOMAIN}\`)` on the HTTP-only `tailscale` entrypoint
 
 Entrypoint:
 
-* `websecure`
+* `websecure` for public/local routes
+* `tailscale` (HTTP-only) for the tailnet Service route
 
 TLS:
 
@@ -70,7 +72,7 @@ Traefik target port:
 
 Middleware:
 
-* `${TRAEFIK_AUTH_MIDDLEWARE}` on both routes
+* `${TRAEFIK_AUTH_MIDDLEWARE}` on all three routes
 
 No direct host HTTP port is published in this stack.
 

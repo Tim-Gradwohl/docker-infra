@@ -156,6 +156,9 @@ Rules:
 
 A routed service must define all labels needed for Traefik to discover and route to it.
 
+New public apps use the three-route default in the template below. The
+single-route snippet here shows the public route only.
+
 Preferred public pattern:
 
 ```yaml
@@ -188,6 +191,23 @@ Public apps must:
 - follow the repo’s public edge path
 - provide catalog metadata for the published hostname (the metadata file is required for every app stack)
 
+### Tailnet routing
+
+New public apps expose a tailnet route by default through a dedicated Tailscale
+Service:
+
+- use a per-app Tailscale Service hostname: `${APP_HOST}.${TAILSCALE_DOMAIN}`
+- match the full hostname at the root; do not add `PathPrefix` or `StripPrefix`
+- use `entrypoints=tailscale`
+- do not add `tls=true` or a `certresolver`; the Tailscale Service terminates TLS
+- use the shared auth middleware unless a documented exception applies
+- applications do not need a base-path setting; each app is served from its own root URL
+- do not add Cloudflare DNS, certificate, or Tunnel dependencies
+- the Tailscale host device must be tagged, and the Service must be defined and approved in the Tailscale admin console
+
+The default template creates all three routes for new public apps. Existing
+apps are migrated separately.
+
 ### LAN-only routing
 
 LAN-only apps should use:
@@ -218,6 +238,7 @@ Typical values include:
 - `APP_HOST`
 - `PUBLIC_DOMAIN`
 - `LOCAL_DOMAIN`
+- `TAILSCALE_DOMAIN`
 - `TZ`
 - `TRAEFIK_CERTRESOLVER`
 - `TRAEFIK_AUTH_MIDDLEWARE`
@@ -260,11 +281,17 @@ Purpose:
 
 - define human-facing presentation metadata for catalog consumers
 - keep service discovery in Cloudflare and presentation data in Git
-- cover every routed hostname exposed by the stack, whether public or local
+- cover every public and local routed hostname exposed by the stack
 
 Local-only entries do not publish an app to the landing catalog. Landing only lists public hostnames discovered from Cloudflare tunnel ingress.
 
-After the Compose file renders, use `stack meta <stack>` to create the file or fill any missing routed hostname entries. Replace the generated placeholder values before publishing.
+Tailscale Service routes are not part of the Cloudflare landing catalog.
+`stack meta` and policy validation exclude routers on the `tailscale`
+entrypoint.
+
+After the Compose file renders, use `stack meta <stack>` to create the file or
+fill any missing public/local hostname entries. Replace the generated
+placeholder values before publishing.
 
 ---
 
@@ -287,8 +314,8 @@ If a stack intentionally uses a different design system, document the reason in 
 Rules:
 
 - required for every app stack
-- keyed by each exact routed hostname, public or local
-- use an empty top-level object (`{}`) when the app stack exposes no routed hostname
+- keyed by each exact public or local routed hostname; do not add the Tailscale Service hostname
+- use an empty top-level object (`{}`) when the app stack exposes no public/local routed hostname
 - must contain a top-level JSON object
 - values must be JSON objects with presentation fields only
 
@@ -436,11 +463,20 @@ Rules:
 
 ## Template patterns
 
-### Public + local web app template
+### Public + local + tailnet web app template
 
 The build contexts and UI/API split below are illustrative. Replace them with the actual stack layout and listening port.
 
-Both hostnames use HTTPS and the shared auth middleware. The local hostname is an alternate route and is not IP-restricted by this template.
+The template defines three routes by default:
+
+- public Cloudflare route: `https://${APP_HOST}.${PUBLIC_DOMAIN}`
+- local `int` route: `https://${APP_HOST}.${LOCAL_DOMAIN}`
+- tailnet route: `https://${APP_HOST}.${TAILSCALE_DOMAIN}/`
+
+The public and local routes terminate TLS at Traefik with the Cloudflare
+resolver. The tailnet route uses a dedicated Tailscale Service for TLS and the
+HTTP-only Traefik `tailscale` entrypoint. All three routes use the shared auth
+middleware by default.
 
 ```yaml
 name: ${APP_ID}
@@ -479,6 +515,12 @@ services:
       - traefik.http.routers.${APP_ID}-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.${APP_ID}-local.service=${APP_ID}
 
+      # Tailnet route (TLS terminated by Tailscale Service; HTTP-only entrypoint)
+      - traefik.http.routers.${APP_ID}-tailscale.rule=Host(`${APP_HOST}.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-tailscale.entrypoints=tailscale
+      - traefik.http.routers.${APP_ID}-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.${APP_ID}-tailscale.service=${APP_ID}
+
       # Shared UI backend
       - traefik.http.services.${APP_ID}.loadbalancer.server.port=80
 
@@ -500,6 +542,11 @@ networks:
   proxy:
     external: true
 ```
+
+The tailnet route uses a dedicated Tailscale Service named for the app. The app
+is served from the root of its Service hostname, so no `BaseUrl`, `StripPrefix`,
+or subpath-compatibility changes are required. Define the Service and approve
+the tagged host advertisement before deploying the route.
 
 ### LAN-only app template
 
@@ -565,9 +612,12 @@ A stack is not considered complete until the following are true.
 For public apps:
 
 - service is attached to `proxy`
-- Traefik labels match intended host
+- Traefik labels match intended host and path rules
 - TLS configuration is present
 - auth middleware is correct
+- new apps expose the public, local, and tailnet routes unless an exception is documented
+- the tailnet route uses `entrypoints=tailscale`, a dedicated Service hostname, and no TLS/certresolver or path-prefix labels
+- the Tailscale Service is defined and the tagged host advertisement is approved
 - no direct `ports:` bypass exists
 
 For LAN-only apps:

@@ -11,7 +11,7 @@ Responsibilities:
 * Routing to services via Docker labels
 * Authentication enforcement (Authentik ForwardAuth)
 * Integration with Cloudflare Tunnel
-* Tailnet-only ingress through host-level Tailscale Serve
+* Tailnet-only ingress through host-level Tailscale Services
 
 ---
 
@@ -34,8 +34,8 @@ AdGuard DNS
 Tailnet:
 
 Tailscale client
-→ MagicDNS (`docker.liger-lydian.ts.net`)
-→ Ubuntu host Tailscale Serve (TLS termination)
+→ MagicDNS (`<service>.liger-lydian.ts.net`)
+→ Tailscale Service (TLS termination)
 → Traefik `tailscale` entrypoint (`127.0.0.1:8080`, HTTP)
 → Target service
 
@@ -44,7 +44,7 @@ Key properties:
 * Single entrypoint for all services
 * No direct container exposure
 * Host-based routing for public and LAN services
-* Host plus path routing for tailnet services on one MagicDNS hostname
+* Per-app Tailscale Service hostnames for tailnet services at root
 
 ---
 
@@ -72,18 +72,22 @@ under WSL2 so its lifecycle is independent of Jellyfin and the Docker gateway.
 
 Role:
 
-* owns the MagicDNS hostname `docker.liger-lydian.ts.net`
-* terminates tailnet HTTPS with a Tailscale-managed certificate
-* forwards HTTP to Traefik's localhost-only `tailscale` entrypoint at
-  `127.0.0.1:8080`
+* runs as a tagged Tailscale Service host on the Ubuntu WSL2 node `docker`
+* serves one MagicDNS hostname per app: `<service>.liger-lydian.ts.net`
+* terminates tailnet HTTPS with a Tailscale-managed certificate for each Service
+* forwards HTTP from each Service to Traefik's localhost-only `tailscale`
+  entrypoint at `127.0.0.1:8080`
+
+The node name `docker.liger-lydian.ts.net` remains available for host
+administration and Tailscale SSH; it is not used for application traffic.
 
 The Ubuntu distribution must be started at Windows sign-in and run
 `tailscaled`. Normal TUN networking is preferred so Tailscale SSH works with
 standard host networking.
 
 Traefik does not bind to the host's Tailscale interface. Docker Desktop runs
-containers in a separate network namespace, so host Tailscale Serve reaches
-Traefik through the localhost-only published port instead.
+containers in a separate network namespace, so Tailscale Services reach Traefik
+through the localhost-only published port instead.
 
 ---
 
@@ -101,9 +105,9 @@ Traefik through the localhost-only published port instead.
 * `tailscale` → :8080
 
   * HTTP-only entrypoint published only on `127.0.0.1`
-  * Host-level Tailscale Serve is the only intended caller
-  * TLS is terminated by Tailscale before forwarding here
-  * Tailnet services share the MagicDNS hostname and route by path
+  * Host-level Tailscale Services are the only intended callers
+  * TLS is terminated by each Tailscale Service before forwarding here
+  * Tailnet services use unique per-app Service hostnames at root
 
 ---
 
@@ -117,9 +121,9 @@ Traefik through the localhost-only published port instead.
 
 Notes:
 
-* Tailscale Serve terminates TLS for `docker.liger-lydian.ts.net` using a
-  Tailscale-managed certificate; tailnet routes do not request Cloudflare
-  certificates
+* Tailscale Services terminate TLS for each `<service>.liger-lydian.ts.net`
+  hostname using a Tailscale-managed certificate; tailnet routes do not request
+  Cloudflare certificates
 * Internal Docker traffic may use Traefik default cert
 * `cloudflared` uses `noTLSVerify=true` internally
 
@@ -137,7 +141,7 @@ Rules:
 * Traefik must see containers via Docker provider
 * Traefik publishes host ports 80 and 443 for LAN ingress while retaining the
   `gateway_traefik` proxy-network alias for Cloudflare Tunnel
-* Traefik publishes port 8080 only on `127.0.0.1` for host Tailscale Serve
+* Traefik publishes port 8080 only on `127.0.0.1` for host Tailscale Services
 
 ---
 
@@ -152,13 +156,13 @@ Example:
 Host(service.${PUBLIC_DOMAIN})
 ```
 
-Tailnet services use one MagicDNS hostname and explicit path prefixes:
+Tailnet services use dedicated per-app Tailscale Service hostnames:
 
 ```text
-Host(docker.liger-lydian.ts.net) && PathPrefix(/jellyfin)
+Host(jellyfin.liger-lydian.ts.net)
 ```
 
-The target application must support running under a base path.
+Each app is served from the root of its own Service hostname.
 
 Requirements for routing:
 
@@ -204,26 +208,28 @@ Key properties:
 * ingress controlled in Cloudflare dashboard
 * default deny (404)
 
-## Tailscale Serve Ingress
+## Tailscale Services Ingress
 
-MagicDNS publishes one HTTPS hostname for the Docker host:
+Tailscale Services publish one HTTPS hostname per app or UI:
 
 ```text
-docker.liger-lydian.ts.net
+jellyfin.liger-lydian.ts.net
+immich.liger-lydian.ts.net
+homeassistant.liger-lydian.ts.net
 ```
 
-Tailscale Serve terminates HTTPS with a certificate managed by Tailscale and
-forwards plain HTTP to Traefik on `127.0.0.1:8080`:
+Each Tailscale Service terminates HTTPS with a certificate managed by Tailscale
+and forwards plain HTTP to Traefik on `127.0.0.1:8080`:
 
 ```text
 Tailscale client
--> MagicDNS: docker.liger-lydian.ts.net
--> Ubuntu host Tailscale Serve :443 (TLS termination)
+-> MagicDNS: <service>.liger-lydian.ts.net
+-> Tailscale Service :443 (TLS termination)
 -> Traefik tailscale entrypoint 127.0.0.1:8080 (HTTP)
 -> service
 ```
 
-The tailnet hostname does not use Cloudflare DNS, Cloudflare Tunnel ingress, or
+Tailscale Service hostnames do not use Cloudflare DNS, Cloudflare Tunnel ingress, or
 the Cloudflare ACME resolver. Tailscale ACLs provide network-level access
 control; app-level authentication remains the responsibility of the routed
 service.
@@ -251,13 +257,18 @@ Apply it with `sudo systemd-tmpfiles --create /etc/tmpfiles.d/tailscale-tun.conf
 then configure the Ubuntu host:
 
 ```bash
-sudo tailscale up --hostname=docker --accept-dns=false
-sudo tailscale serve --bg --https=443 http://127.0.0.1:8080
+sudo tailscale up --hostname=docker --accept-dns=false --ssh --advertise-tags=tag:docker-services --force-reauth
+sudo tailscale serve --service=svc:jellyfin --https=443 http://127.0.0.1:8080
 tailscale serve status
 ```
 
-Enable Tailscale SSH with `tailscale set --ssh` only when tailnet ACLs or
-grants permit it. Disable key expiry for this long-running host node.
+Run the tagging command from the local WSL terminal, not over Tailscale SSH.
+The `docker` node must be a tagged Service host. Define and approve each
+Service in the Tailscale admin console, and update SSH ACLs because a tagged
+node no longer matches `autogroup:self`. Repeat the `tailscale serve` command
+for each Service listed in
+`docs/reference/tailscale-network-state.md`. Disable key expiry for this
+long-running host node.
 
 Configure Windows Task Scheduler to start the Ubuntu distribution at sign-in
 and ensure `tailscaled` is running. For example, run the following action at
@@ -267,9 +278,9 @@ log on:
 C:\Windows\System32\wsl.exe -d Ubuntu --exec /usr/bin/systemctl start tailscaled
 ```
 
-`TAILSCALE_HOSTNAME` and `TAILSCALE_DOMAIN` in `shared/.env.global` define the
-Compose hostname template. The container-only `TAILSCALE_AUTHKEY` is no longer
-used by the gateway and has been removed from `shared/.env.secrets`.
+`TAILSCALE_DOMAIN` in `shared/.env.global` defines the Service hostname suffix.
+The container-only `TAILSCALE_AUTHKEY` is no longer used by the gateway and has
+been removed from `shared/.env.secrets`.
 
 ---
 
@@ -357,8 +368,8 @@ Check:
 * No direct container ports
 * Auth enforced at proxy layer
 * LAN-only services use IP allowlist middleware
-* Tailscale Serve ingress is private to the configured tailnet
-* Tailscale terminates TLS with a Tailscale-managed certificate
+* Tailscale Services ingress is private to the configured tailnet
+* Tailscale Services terminate TLS with Tailscale-managed certificates
 * Traefik's HTTP-only `tailscale` entrypoint is published only on `127.0.0.1`
 
 ---
@@ -369,7 +380,7 @@ Check:
 * WSL2 environment
 * Single host deployment
 * NAT / Cloudflare Tunnel for public access
-* Host-level Tailscale Serve in Ubuntu WSL2 for private remote-to-home access
+* Host-level Tailscale Services in Ubuntu WSL2 for private remote-to-home access
 
 ---
 

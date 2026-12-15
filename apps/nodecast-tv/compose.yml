@@ -37,6 +37,12 @@ services:
       - traefik.http.routers.nodecast-tv-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.nodecast-tv-local.service=nodecast-tv
 
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.nodecast-tv-tailscale.rule=Host(`nodecast-tv.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.nodecast-tv-tailscale.entrypoints=tailscale
+      - traefik.http.routers.nodecast-tv-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.nodecast-tv-tailscale.service=nodecast-tv
+
       # Shared Nodecast backend
       - traefik.http.services.nodecast-tv.loadbalancer.server.port=3000
 

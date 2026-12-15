@@ -89,14 +89,16 @@ Examples:
 ```text id="0ppr4v"
 Host(${APP_HOST}.${PUBLIC_DOMAIN})
 Host(${APP_HOST}.${LOCAL_DOMAIN})
+Host(${APP_HOST}.${TAILSCALE_DOMAIN})
 ```
 
 Access:
 
 * public: https://${APP_HOST}.${PUBLIC_DOMAIN}
 * local: https://${APP_HOST}.${LOCAL_DOMAIN}
+* tailnet: https://${APP_HOST}.${TAILSCALE_DOMAIN}/ (Tailscale Service)
 
-Both routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
+All three routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
 
 ---
 

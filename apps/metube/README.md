@@ -43,14 +43,16 @@ Example:
 ```text id="u7d6ac"
 Host(metube.${PUBLIC_DOMAIN})
 Host(metube.${LOCAL_DOMAIN})
+Host(metube.${TAILSCALE_DOMAIN})
 ```
 
 Access:
 
 * public: https://metube.${PUBLIC_DOMAIN}
 * local: https://metube.${LOCAL_DOMAIN}
+* tailnet: https://metube.${TAILSCALE_DOMAIN}/
 
-Both routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
+All three routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
 
 ---
 
@@ -105,7 +107,7 @@ stack logs metube
 
 ## Security
 
-Both routes use the shared Authentik middleware. Add an IP allowlist middleware when the app must be restricted further.
+All three routes use the shared Authentik middleware. Add an IP allowlist middleware when the app must be restricted further.
 
 ---
 

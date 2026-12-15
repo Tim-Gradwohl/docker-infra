@@ -42,6 +42,13 @@ Local equivalents:
 * `https://${PAPERLESS_AI_HOST}.${LOCAL_DOMAIN}` -> Paperless-AI
 * `https://${PAPERLESS_GPT_HOST}.${LOCAL_DOMAIN}` -> Paperless-GPT
 
+Tailscale Service equivalents:
+
+* `https://paperless.${TAILSCALE_DOMAIN}/` -> Paperless UI
+* `https://paperless-llm.${TAILSCALE_DOMAIN}/` -> Open WebUI
+* `https://paperless-ai.${TAILSCALE_DOMAIN}/` -> Paperless-AI
+* `https://paperless-gpt.${TAILSCALE_DOMAIN}/` -> Paperless-GPT
+
 All routed UIs use the shared Authentik middleware. The internal backends stay off `proxy`.
 
 ---

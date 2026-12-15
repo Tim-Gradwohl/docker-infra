@@ -10,7 +10,7 @@ services:
 
     environment:
       - TZ=${TZ:-Europe/Berlin}
-      - JELLYFIN_PublishedServerUrl=https://${TAILSCALE_HOSTNAME}.${TAILSCALE_DOMAIN}/jellyfin
+      - JELLYFIN_PublishedServerUrl=https://jellyfin.${TAILSCALE_DOMAIN}
 
     volumes:
       - ./data/config:/config
@@ -26,8 +26,8 @@ services:
       - traefik.enable=true
       - traefik.docker.network=proxy
 
-      # Tailnet-only remote route (TLS ends at host Tailscale Serve; HTTP-only entrypoint; NO Authentik)
-      - traefik.http.routers.${APP_ID}-tailscale.rule=Host(`${TAILSCALE_HOSTNAME}.${TAILSCALE_DOMAIN}`) && PathPrefix(`/jellyfin`)
+      # Tailnet route (HTTPS terminated by Tailscale Service; NO Authentik)
+      - traefik.http.routers.${APP_ID}-tailscale.rule=Host(`jellyfin.${TAILSCALE_DOMAIN}`)
       - traefik.http.routers.${APP_ID}-tailscale.entrypoints=tailscale
       - traefik.http.routers.${APP_ID}-tailscale.service=${APP_ID}
 

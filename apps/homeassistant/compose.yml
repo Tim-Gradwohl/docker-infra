@@ -33,6 +33,11 @@ services:
       - traefik.http.routers.${APP_ID}-local.tls.certresolver=${TRAEFIK_CERTRESOLVER:-cloudflare}
       - traefik.http.routers.${APP_ID}-local.service=${APP_ID}
 
+      # Tailnet route (HTTPS terminated by Tailscale Service; Home Assistant-managed authentication)
+      - traefik.http.routers.${APP_ID}-tailscale.rule=Host(`${APP_HOST}.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.${APP_ID}-tailscale.entrypoints=tailscale
+      - traefik.http.routers.${APP_ID}-tailscale.service=${APP_ID}
+
       # Shared Home Assistant backend
       - traefik.http.services.${APP_ID}.loadbalancer.server.port=8123
 

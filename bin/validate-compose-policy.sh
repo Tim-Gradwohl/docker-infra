@@ -93,15 +93,33 @@ resolve_template() {
 
 collect_routed_hostnames() {
   local file="$1"
-  local stack_dir stack_env_file line host_raw resolved
+  local stack_dir stack_env_file line host_raw resolved router entrypoints
   local -n host_ref="$2"
   declare -A stack_env=()
+  declare -A tailnet_routers=()
 
   stack_dir="$(dirname "$file")"
   stack_env_file="$stack_dir/.env"
   parse_env_file "$stack_env_file" stack_env
 
   while IFS= read -r line; do
+    [[ "$line" =~ traefik\.http\.routers\.([^.]+)\.entrypoints[=:](.*)$ ]] || continue
+    router="${BASH_REMATCH[1]}"
+    entrypoints="${BASH_REMATCH[2]}"
+    entrypoints="${entrypoints%%#*}"
+    entrypoints="${entrypoints//\"/}"
+    entrypoints="${entrypoints//\'/}"
+    entrypoints="${entrypoints//[[:space:]]/}"
+    if [[ ",${entrypoints}," == *",tailscale,"* ]]; then
+      tailnet_routers["$router"]=1
+    fi
+  done < <(grep -E 'traefik\.http\.routers\..*\.entrypoints[=:]' "$file" | grep -v '^[[:space:]]*#' || true)
+
+  while IFS= read -r line; do
+    [[ "$line" =~ traefik\.http\.routers\.([^.]+)\.rule[=:] ]] || continue
+    router="${BASH_REMATCH[1]}"
+    [[ -n "${tailnet_routers[$router]:-}" ]] && continue
+
     [[ "$line" =~ Host\(\`([^\`]+)\`\) ]] || continue
     host_raw="${BASH_REMATCH[1]}"
 

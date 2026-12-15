@@ -40,6 +40,12 @@ Use when the service must be reachable from the public internet through:
 
 Cloudflare -> cloudflared -> Traefik -> middleware -> service
 
+New public apps use the default three-route template:
+
+- public Cloudflare route: `https://<APP_HOST>.<PUBLIC_DOMAIN>`
+- local `int` route: `https://<APP_HOST>.<LOCAL_DOMAIN>`
+- tailnet Service route: `https://<APP_HOST>.<TAILSCALE_DOMAIN>/`
+
 ### LAN-only app
 
 Use when the service must be reachable only from the local network.
@@ -72,7 +78,7 @@ Add a local `.env` only if the stack truly has stack-specific variables.
 
 Use the correct template from `docs/policies/compose-contract.md`.
 
-- public app template
+- public + local + tailnet web app template
 - LAN-only template
 - internal-only template
 
@@ -96,6 +102,7 @@ Shared domain values come from `shared/.env.global`:
 ```dotenv
 PUBLIC_DOMAIN=example.com
 LOCAL_DOMAIN=int.example.com
+TAILSCALE_DOMAIN=example.ts.net
 ```
 
 Rules:
@@ -143,7 +150,7 @@ For backend/internal services:
 
 ## 7. Apply the right network model
 
-### Public/local or LAN-routed stack
+### Public/local/tailnet-routed stack
 
 Verify:
 
@@ -167,12 +174,14 @@ Verify:
 Verify:
 
 - explicit `Host()` rule
-- separate public and local routers when both hostnames are exposed
-- both routers target the same shared service
-- `entrypoints=websecure`
-- `tls=true`
-- correct certresolver
-- correct shared auth middleware, unless explicitly exempted
+- separate public, local, and tailnet routers
+- all three routers target the same shared service
+- public and local routes use `entrypoints=websecure`, `tls=true`, and the correct certresolver
+- tailnet route uses the unique `${APP_HOST}.${TAILSCALE_DOMAIN}` Service hostname at root and `entrypoints=tailscale`
+- tailnet route does not set `tls=true` or a `certresolver`; the Tailscale Service terminates TLS
+- shared auth middleware is applied to all routes unless explicitly exempted
+- the application needs no base-path setting; each app is served from the root of its own Service hostname
+- the Tailscale Service is defined and the tagged host advertisement is approved
 
 A local hostname is not inherently LAN-restricted. Use `lan-only@file` only when the route is intentionally restricted to local networks.
 
@@ -250,7 +259,7 @@ Minimum README content:
 - stack class: public / LAN-only / internal-only
 - main services
 - required env variables
-- exposed public and local hostnames, if any
+- exposed public, local, and tailnet URLs, if any
 - storage/volume layout
 - dependencies
 - any exceptions to repo policy
@@ -287,13 +296,13 @@ After `compose.yml` exists, run:
 stack meta <stack>
 ```
 
-This creates or fills metadata from every routed hostname in the rendered Compose file. It writes:
+This creates or fills metadata from every public/local routed hostname in the rendered Compose file. Routers on the `tailscale` entrypoint are excluded because Tailscale Service routes are not Cloudflare/landing catalog entries. It writes:
 
 ```text
 apps/<stack>/service.meta.json
 ```
 
-Edit the generated placeholder fields before validating. The file is required for every app stack so catalog consumers have stable human-facing metadata. Include one entry for each routed hostname, whether public or local. Use `{}` when the stack exposes no routed hostname.
+Edit the generated placeholder fields before validating. The file is required for every app stack so catalog consumers have stable human-facing metadata. Include one entry for each public or local routed hostname. Do not add the Tailscale Service hostname. Use `{}` when the stack exposes no public/local routed hostname.
 
 Local hostname entries do not publish the app to the landing catalog. Landing only lists public hostnames discovered from Cloudflare tunnel ingress.
 
@@ -302,7 +311,8 @@ Use the canonical template in `docs/policies/compose-contract.md` under **Servic
 Verify:
 
 - hostname key matches the intended published hostname exactly
-- both public and local routed hostnames are included when both are exposed
+- public and local routed hostnames are included when exposed
+- the Tailscale Service hostname is not included in per-app metadata
 - `name` is the human display name
 - `description` is concise
 - `order` is intentional
@@ -317,7 +327,9 @@ Verify:
 Confirm:
 
 - no direct HTTP port exposure
-- route goes through Traefik
+- public, local, and tailnet routes go through Traefik
+- new apps include all three default routes unless an exception is documented
+- tailnet routing has no Cloudflare DNS, certificate, or Tunnel dependency
 - intended middleware is applied
 - service is not accidentally bypassing auth or TLS
 
@@ -358,9 +370,11 @@ Do not treat raw `docker compose` as the default deployment path.
 ### Public app
 
 Verify:
+
 - public and local hostnames resolve as intended
+- tailnet URL resolves and loads from another tailnet peer: `https://<APP_HOST>.<TAILSCALE_DOMAIN>/`
 - HTTPS works
-- route loads through Traefik
+- public and local routes load through Traefik; the tailnet route loads through its Tailscale Service and Traefik
 - auth works if enabled
 
 ### LAN-only app
@@ -389,6 +403,9 @@ Before finishing, review for these common mistakes:
 - secrets hardcoded
 - shared values duplicated into local `.env`
 - public service missing TLS/auth
+- new public app missing one of the public/local/tailnet routes without a documented exception
+- TLS or certresolver labels applied to the `tailscale` entrypoint
+- tailnet routing uses `PathPrefix`/`StripPrefix` instead of a dedicated Service hostname
 - LAN-only service accidentally public
 - internal-only service accidentally routed
 
@@ -414,6 +431,7 @@ A new stack is complete when:
 - the stack class is explicit
 - Compose follows repo contracts
 - routing and network choices are intentional
+- new public apps expose the public, local (`int`), and tailnet routes by default
 - env scope is correct
 - security posture is reasonable
 - the stack works through the intended access path

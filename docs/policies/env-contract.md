@@ -99,6 +99,7 @@ Typical examples:
 - `TZ`
 - `PUBLIC_DOMAIN`
 - `LOCAL_DOMAIN`
+- `TAILSCALE_DOMAIN`
 - `TRAEFIK_CERTRESOLVER`
 - `TRAEFIK_AUTH_MIDDLEWARE`
 
@@ -196,6 +197,7 @@ Preferred patterns:
 - `APP_HOST`
 - `PUBLIC_DOMAIN`
 - `LOCAL_DOMAIN`
+- `TAILSCALE_DOMAIN`
 - `TRAEFIK_CERTRESOLVER`
 - `TRAEFIK_AUTH_MIDDLEWARE`
 
@@ -419,6 +421,7 @@ services:
 TZ=Europe/Berlin
 PUBLIC_DOMAIN=example.com
 LOCAL_DOMAIN=int.example.com
+TAILSCALE_DOMAIN=example.ts.net
 TRAEFIK_CERTRESOLVER=cloudflare
 TRAEFIK_AUTH_MIDDLEWARE=authentik@file
 ```

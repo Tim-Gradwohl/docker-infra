@@ -31,6 +31,12 @@ services:
       - "traefik.http.routers.${APP_ID}-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}"
       - "traefik.http.routers.${APP_ID}-local.service=${APP_ID}"
 
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - "traefik.http.routers.${APP_ID}-tailscale.rule=Host(`${APP_HOST}.${TAILSCALE_DOMAIN}`)"
+      - "traefik.http.routers.${APP_ID}-tailscale.entrypoints=tailscale"
+      - "traefik.http.routers.${APP_ID}-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}"
+      - "traefik.http.routers.${APP_ID}-tailscale.service=${APP_ID}"
+
       # Shared UI backend
       - "traefik.http.services.${APP_ID}.loadbalancer.server.port=80"
 

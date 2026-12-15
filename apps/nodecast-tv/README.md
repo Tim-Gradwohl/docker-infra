@@ -27,6 +27,7 @@ Defined via Traefik labels.
 Example:
     Host(tv.${PUBLIC_DOMAIN})
     Host(tv.${LOCAL_DOMAIN})
+    Host(nodecast-tv.${TAILSCALE_DOMAIN})
 
 ## Service Port
 Internal container port:

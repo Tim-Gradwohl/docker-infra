@@ -1,16 +1,4 @@
 {
-  "docker.liger-lydian.ts.net": {
-    "name": "Jellyfin",
-    "description": "Tailscale media server at /jellyfin",
-    "category": "Media",
-    "icon": "film",
-    "order": 41,
-    "tags": [
-      "streaming",
-      "media",
-      "tailscale"
-    ]
-  },
   "jellyfin.int.timopoly.com": {
     "name": "Jellyfin",
     "description": "Media server",

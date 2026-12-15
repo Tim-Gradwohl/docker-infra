@@ -30,6 +30,13 @@ It must:
 - be routed through Traefik
 - use HTTPS
 - use the shared auth middleware unless an exemption is documented in the stack README
+- include the default local (`int`) and tailnet routes unless a documented exception applies
+
+Default access paths for new public apps:
+
+- public: `https://<APP_HOST>.<PUBLIC_DOMAIN>`
+- local: `https://<APP_HOST>.<LOCAL_DOMAIN>`
+- tailnet Service: `https://<APP_HOST>.<TAILSCALE_DOMAIN>/`
 
 ---
 
@@ -60,9 +67,13 @@ Add:
 - `README.md`
 - `service.meta.json` (required app catalog metadata)
 
-Use the **Public + local web app template** from `docs/policies/compose-contract.md`.
+Use the **Public + local + tailnet web app template** from `docs/policies/compose-contract.md`.
 
-`service.meta.json` records metadata for both hostnames, but the landing catalog only publishes public hostnames present in Cloudflare tunnel ingress. A local-only entry does not make an app appear on landing.
+`service.meta.json` records metadata for public and local hostnames only. The
+Tailscale Service hostname is excluded from per-app metadata because it is not
+a Cloudflare/landing catalog entry. The landing catalog only publishes public
+hostnames present in Cloudflare tunnel ingress; a local-only entry does not
+make an app appear on landing.
 
 Create or fill the file after the Compose file is ready:
 
@@ -87,6 +98,7 @@ Ensure global values exist:
 
 - `PUBLIC_DOMAIN`
 - `LOCAL_DOMAIN`
+- `TAILSCALE_DOMAIN`
 - `TRAEFIK_AUTH_MIDDLEWARE`
 - `TRAEFIK_CERTRESOLVER`
 
@@ -102,12 +114,14 @@ Verify labels on routed service:
 - `traefik.docker.network=proxy`
 - public `Host()` rule using `PUBLIC_DOMAIN`
 - local `Host()` rule using `LOCAL_DOMAIN`
-- separate public and local router names
-- `entrypoints=websecure`
-- `tls=true`
-- correct certresolver
-- shared auth middleware (unless a documented exemption applies)
-- both routers target the shared `${APP_ID}` service
+- tailnet `Host()` rule using the dedicated Service hostname `${APP_HOST}.${TAILSCALE_DOMAIN}` at root
+- separate public, local, and tailnet router names
+- public and local routers use `entrypoints=websecure`, `tls=true`, and the correct certresolver
+- tailnet router uses `entrypoints=tailscale` with no `tls=true` or certresolver
+- shared auth middleware on all routes (unless a documented exemption applies)
+- all three routers target the shared `${APP_ID}` service
+- no `PathPrefix`, `StripPrefix`, or application base-path change is used
+- the Tailscale Service is defined and the tagged host advertisement is approved
 
 Ensure:
 - service is attached to `proxy`
@@ -173,6 +187,10 @@ Check:
 If DNS works but service does not:
 → problem is inside Docker / Traefik
 
+Tailnet routes do not use Cloudflare DNS, Cloudflare Tunnel ingress, or a
+Cloudflare certificate. They resolve through per-service MagicDNS names and are
+served by Tailscale Services.
+
 ---
 
 ## Step 9 — Verify Access
@@ -182,7 +200,11 @@ Open:
 ```
 https://<APP_HOST>.<PUBLIC_DOMAIN>
 https://<APP_HOST>.<LOCAL_DOMAIN>
+https://<APP_HOST>.<TAILSCALE_DOMAIN>/
 ```
+
+Test the tailnet URL from another tailnet peer, not from the Ubuntu host itself;
+Docker Desktop's wildcard port 443 listener can intercept local-host probes.
 
 Check:
 
@@ -205,6 +227,7 @@ Confirm:
 - no unintended ports exposed
 - service not publicly reachable outside Traefik
 - shared auth middleware applied (unless a documented exemption applies)
+- tailnet route has no Cloudflare DNS/certificate dependency and remains tailnet-only
 
 ---
 
@@ -220,7 +243,7 @@ Document:
 - stack class
 - purpose
 - required environment variables
-- exposed hostname
+- exposed public, local, and tailnet URLs
 - internal ports
 - volumes
 - dependencies
@@ -285,11 +308,13 @@ A public app is complete when:
 
 - reachable via HTTPS
 - correctly routed via Traefik
-- public and local hostnames both resolve and load
+- public and local hostnames resolve and load
+- the tailnet URL resolves and loads from a tailnet client
 - auth works (unless a documented exemption applies)
 - no direct port exposure
 - follows compose contract
 - `service.meta.json` exists and is keyed by every exact public and local routed hostname
+- public, local (`int`), and tailnet routes are all defined by default
 - documentation is updated
 
 ---

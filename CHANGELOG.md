@@ -14,6 +14,24 @@
 - Do not include full procedures, incident reports, or trivial formatting changes.
 - Use only the sections that apply: `Added`, `Changed`, `Fixed`, `Removed`, `Notes`.
 
+## 3.9.86 Per-App Tailscale Services Architecture
+
+### Changed
+- the public app template now adds a dedicated per-app Tailscale Service route alongside public Cloudflare and local `int` routes
+- existing target stack Compose configuration now defines per-app Tailscale Service routes across 16 stacks and 19 routed UIs
+- Jellyfin moves to `https://jellyfin.liger-lydian.ts.net/` and its local route returns to root
+- routing/env contracts, the new-stack checklist, the public-app runbook, and the Tailscale network-state reference now document the Services architecture
+- `service.meta.json` generation and validation exclude Tailscale Service routes while keeping public/local landing metadata required
+
+### Removed
+- the shared `docker.liger-lydian.ts.net` path-prefix application routing model
+- `TAILSCALE_HOSTNAME` from `shared/.env.global`; `TAILSCALE_DOMAIN` remains
+
+### Notes
+- each Tailscale Service requires a tagged host identity, an admin-console Service definition, and host approval unless auto-approvers are configured
+- Tailscale automatically provisions and renews a certificate for each Service hostname
+- host/admin cutover steps are documented in `docs/reference/tailscale-network-state.md`
+
 ## 3.9.85 Fix yt2midi v3 build and pin yt-dlp
 
 ### Changed

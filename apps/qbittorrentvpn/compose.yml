@@ -48,6 +48,12 @@ services:
       - traefik.http.routers.qbittorrentvpn-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.qbittorrentvpn-local.service=qbittorrentvpn-svc
 
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.qbittorrentvpn-tailscale.rule=Host(`qbittorrent.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.qbittorrentvpn-tailscale.entrypoints=tailscale
+      - traefik.http.routers.qbittorrentvpn-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.qbittorrentvpn-tailscale.service=qbittorrentvpn-svc
+
     restart: unless-stopped
 
 

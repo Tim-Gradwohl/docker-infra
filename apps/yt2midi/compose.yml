@@ -37,6 +37,12 @@ services:
       - traefik.http.routers.yt2midi-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.yt2midi-local.service=yt2midi
 
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.yt2midi-tailscale.rule=Host(`yt2midi.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.yt2midi-tailscale.entrypoints=tailscale
+      - traefik.http.routers.yt2midi-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.yt2midi-tailscale.service=yt2midi
+
 
 
 networks:

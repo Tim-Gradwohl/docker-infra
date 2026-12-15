@@ -40,18 +40,21 @@ Client -> LAN DNS / local hostname -> Traefik -> middleware -> target service
 
 ### Tailnet-only app path
 
-Tailscale client -> MagicDNS -> host Tailscale Serve (TLS termination) ->
-Traefik HTTP-only tailnet entrypoint on localhost -> target service
+Tailscale client -> MagicDNS (`<service>.<tailnet>.ts.net`) -> host Tailscale
+Service (TLS termination) -> Traefik HTTP-only tailnet entrypoint on localhost
+-> target service
 
 Requirements:
 
 - Tailscale runs on the host rather than in a gateway container
-- the tailnet node has a stable MagicDNS hostname and HTTPS certificates enabled
-- Tailscale Serve terminates TLS with a Tailscale-managed certificate and
-  forwards HTTP to a dedicated Traefik entrypoint published only on
-  `127.0.0.1`
-- services share the node's MagicDNS hostname and use explicit `PathPrefix`
-  rules; the target application must support running under a base path
+- the Tailscale host device uses a tag-based identity and is approved as a
+  Tailscale Service host
+- each app uses a dedicated Tailscale Service with a unique MagicDNS hostname
+  and a Tailscale-managed certificate
+- the Tailscale Service terminates TLS and forwards HTTP to a dedicated Traefik
+  entrypoint published only on `127.0.0.1`
+- services are matched by their full Service hostname at root; do not add
+  `PathPrefix` or `StripPrefix`
 - tailnet routes do not depend on Cloudflare DNS, Cloudflare Tunnel ingress, or
   the Cloudflare ACME resolver
 - only intended tailnet services use the private entrypoint
@@ -61,6 +64,9 @@ Requirements:
 ### Internal-only path
 
 No end-user route. Service is reachable only by other containers or explicitly documented admin tooling.
+
+New public apps are expected to expose all three routes by default: public,
+local (`int`), and a per-app tailnet Service.
 
 ---
 
@@ -81,6 +87,7 @@ Requirements:
 - uses TLS
 - uses the intended certresolver
 - uses the shared auth middleware unless explicitly exempted
+- new public apps also include local and tailnet routes unless a documented exception applies
 
 ### 2. LAN-only service
 
@@ -177,6 +184,24 @@ labels:
   - traefik.http.services.${APP_ID}.loadbalancer.server.port=80
 ```
 
+### Tailnet service pattern
+
+```yaml
+labels:
+  - traefik.enable=true
+  - traefik.docker.network=proxy
+  - traefik.http.routers.${APP_ID}-tailscale.rule=Host(`${APP_HOST}.${TAILSCALE_DOMAIN}`)
+  - traefik.http.routers.${APP_ID}-tailscale.entrypoints=tailscale
+  - traefik.http.routers.${APP_ID}-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+  - traefik.http.routers.${APP_ID}-tailscale.service=${APP_ID}
+  - traefik.http.services.${APP_ID}.loadbalancer.server.port=80
+```
+
+Tailnet routes do not add `tls=true` or a `certresolver`; the Tailscale Service
+terminates TLS before forwarding to the HTTP-only `tailscale` entrypoint. Each
+application is served from the root of its own Service hostname, so no
+`PathPrefix`, `StripPrefix`, or base-path configuration is required.
+
 ### LAN-only service pattern
 
 ```yaml
@@ -213,6 +238,7 @@ Examples:
 - `${APP_ID}`
 - `${APP_ID}-http`
 - `${APP_ID}-https`
+- `${APP_ID}-tailscale`
 - `${APP_ID}-auth-callback`
 
 ---
@@ -247,6 +273,21 @@ Rules:
 - keep LAN naming consistent with local DNS policy
 - a local hostname is not inherently LAN-restricted; use `lan-only@file` only when IP restriction is intended
 
+### Tailnet hostnames
+
+Each app has its own Tailscale Service hostname:
+
+- `<tailscale-service>.${TAILSCALE_DOMAIN}`
+
+Rules:
+
+- use a unique Service name per routed app/UI; do not share one tailnet hostname
+  across multiple apps
+- route by exact `Host()` at the root; do not use `PathPrefix` or `StripPrefix`
+- define and approve the Tailscale Service and tagged host in the admin console
+- do not create per-app Cloudflare DNS records or certificates for tailnet routes
+- applications do not need base-path or subpath support
+
 ---
 
 ## Entrypoint contract
@@ -265,6 +306,14 @@ Use:
 
 Do not assume LAN-only services need TLS unless the repo explicitly uses it for LAN routes.
 
+### Tailnet services
+
+Use:
+- `tailscale`
+
+This entrypoint is HTTP-only and reachable only from host Tailscale Services via
+`127.0.0.1:8080`.
+
 ---
 
 ## TLS contract
@@ -280,6 +329,9 @@ Rules:
 - do not add TLS labels to a public route without using the correct entrypoint
 - do not assume the default resolver name without checking env/config
 - do not use placeholder resolvers in committed config
+
+Tailnet routes must not set `tls=true` or a `certresolver`; the Tailscale
+Service terminates TLS with a Tailscale-managed certificate.
 
 ---
 
@@ -311,6 +363,7 @@ traefik.http.routers.${APP_ID}.middlewares=lan-only@file
 - provider suffix must be correct where required
 - middleware order must be preserved when a chain is used
 - do not mix public and LAN middleware patterns accidentally
+- use the shared auth middleware on tailnet routes by default unless omission is documented as a known exception
 
 ---
 
@@ -368,6 +421,8 @@ A routed service is valid only when:
 - the service port matches the real in-container listening port
 - middleware references exist
 - public routes use TLS and correct entrypoints
+- new public apps include public, local, and tailnet routes unless an exception is documented
+- tailnet routes use `entrypoints=tailscale`, a unique per-app Service hostname, and no TLS/certresolver or path-prefix labels
 - internal-only services have no accidental public routing
 
 ---

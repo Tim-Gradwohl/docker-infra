@@ -27,8 +27,9 @@ Reason:
 
 * public: `https://syncthing.${PUBLIC_DOMAIN}`
 * local: `https://syncthing.${LOCAL_DOMAIN}`
+* tailnet: `https://syncthing.${TAILSCALE_DOMAIN}/` (Tailscale Service)
 
-Both web routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
+All three routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
 
 ---
 

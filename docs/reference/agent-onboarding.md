@@ -83,7 +83,7 @@ For a specific stack:
    * middleware
    * required env vars
    * dependencies
-   * service metadata coverage for every routed hostname
+   * service metadata coverage for every public and local routed hostname
 6. check `docs/reference/known-exceptions.md` before treating unusual patterns as policy violations
 
 Do not infer behavior from directory name alone.
@@ -180,6 +180,6 @@ Before making a non-trivial change, you should know:
 * whether it is public, LAN-only, or internal-only
 * which env vars are required
 * which services are dependencies
-* whether the stack has `service.meta.json` coverage for every routed hostname, public and local
+* whether the stack has `service.meta.json` coverage for every public and local routed hostname; Tailscale Service routes are excluded
 * whether any exception is already documented in `docs/reference/known-exceptions.md`
 * whether any remaining mismatch is actual drift

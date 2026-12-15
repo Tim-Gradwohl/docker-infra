@@ -37,6 +37,7 @@ Access:
 
 * `https://${APP_HOST}.${PUBLIC_DOMAIN}`
 * `https://${APP_HOST}.${LOCAL_DOMAIN}`
+* `https://${APP_HOST}.${TAILSCALE_DOMAIN}/` (Tailscale Service; app-managed authentication)
 
 Traefik forwards traffic to container port `8123`.
 

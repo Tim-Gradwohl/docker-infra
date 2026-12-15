@@ -41,7 +41,7 @@ Usage:
 Commands:
   cd         Print the stack directory for shell wrappers
   config     Validate/print resolved compose
-  meta       Create or fill service.meta.json from rendered routes
+  meta       Create or fill service.meta.json from rendered public/local routes
   validate   Validate compose render and repo policy
   up         Deploy (up -d by default)
   down       Stop/remove stack

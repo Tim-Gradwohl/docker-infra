@@ -39,6 +39,12 @@ services:
       - traefik.http.routers.metube-local.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
       - traefik.http.routers.metube-local.service=metube
 
+      # Tailnet route (HTTPS terminated by Tailscale Service)
+      - traefik.http.routers.metube-tailscale.rule=Host(`metube.${TAILSCALE_DOMAIN}`)
+      - traefik.http.routers.metube-tailscale.entrypoints=tailscale
+      - traefik.http.routers.metube-tailscale.middlewares=${TRAEFIK_AUTH_MIDDLEWARE:?TRAEFIK_AUTH_MIDDLEWARE is required}
+      - traefik.http.routers.metube-tailscale.service=metube
+
       # Shared MeTube backend
       - traefik.http.services.metube.loadbalancer.server.port=8081
 

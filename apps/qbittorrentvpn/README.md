@@ -22,8 +22,9 @@ network_mode: service:gluetun
 
 * public: `https://qbittorrent.${PUBLIC_DOMAIN}`
 * local: `https://qbittorrent.${LOCAL_DOMAIN}`
+* tailnet: `https://qbittorrent.${TAILSCALE_DOMAIN}/` (Tailscale Service)
 
-Both web routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
+All three routes use `${TRAEFIK_AUTH_MIDDLEWARE}`.
 
 ## Failure mode
 
