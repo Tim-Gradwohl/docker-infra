@@ -21,9 +21,9 @@ Tailnet-only remote app with an Authentik-protected LAN route.
 Reason:
 
 * routed through Traefik on `proxy`
-* remote access is provided through a dedicated Tailscale Service in Ubuntu WSL2 rather than Cloudflare Tunnel
+* remote access is provided through a dedicated Tailscale Service hosted by the `gateway_tailscale` sidecar rather than Cloudflare Tunnel
 * the Service hostname is `jellyfin.liger-lydian.ts.net`
-* the Tailscale Service terminates HTTPS with a Tailscale-managed certificate and forwards HTTP to Traefik's localhost-only `tailscale` entrypoint
+* the Tailscale Service terminates HTTPS with a Tailscale-managed certificate and forwards HTTP to Traefik's internal `tailscale` entrypoint
 * Traefik routes the Service hostname at root to the shared Jellyfin backend
 * the Tailscale route does not use Authentik because Tailscale membership and Jellyfin application authentication protect it
 * the local route remains protected with `${TRAEFIK_AUTH_MIDDLEWARE}`
@@ -62,10 +62,11 @@ Tailscale Service hostname resolves only within the tailnet.
 
 ### Prerequisites
 
-* Tailscale runs on the Ubuntu 24.04 WSL2 host and the host is a tagged Tailscale Service host
+* the `gateway_tailscale` sidecar is running as a tagged Tailscale Service host
 * the `jellyfin` Tailscale Service is defined and approved
-* the Service forwards `https://jellyfin.liger-lydian.ts.net` to
-  `http://127.0.0.1:8080`
+* the Service is defined in `gateway/tailscale/serve.json` and forwards
+  `https://jellyfin.liger-lydian.ts.net` to `http://gateway_traefik:8080`
+* `TAILSCALE_AUTHKEY` is set in `shared/.env.secrets`
 * `TAILSCALE_DOMAIN=liger-lydian.ts.net` is set in `shared/.env.global`
 * Jellyfin's `BaseUrl` is empty or `/`
 
@@ -117,10 +118,11 @@ Validate:
 stack validate jellyfin
 ```
 
-Verify the Tailscale Service from the Ubuntu host or another tailnet device:
+Verify the Tailscale Service configuration, then test it from another tailnet
+device:
 
 ```bash
-tailscale serve status
+docker exec gateway_tailscale tailscale serve status
 curl -I https://jellyfin.liger-lydian.ts.net/
 ```
 
@@ -131,7 +133,7 @@ curl -I https://jellyfin.liger-lydian.ts.net/
 * `JELLYFIN_PublishedServerUrl` advertises `https://jellyfin.liger-lydian.ts.net`
 * the tailnet route bypasses Authentik and still requires application-level Jellyfin authentication
 * Tailscale ACLs/grants should restrict the intended users or devices to `svc:jellyfin`
-* the Tailscale Service terminates TLS; Traefik's `tailscale` entrypoint is HTTP-only and bound to `127.0.0.1`
+* the Tailscale Service terminates TLS; Traefik's `tailscale` entrypoint is HTTP-only and reachable only over the Docker `proxy` network
 * the `docker.liger-lydian.ts.net` node name remains for host administration/SSH, not application traffic
 * DLNA is not enabled in this repo-native stack because the Jellyfin docs require host networking for DLNA, which is outside the normal repo policy
 * UDP autodiscovery is also not exposed by default; clients should connect with the configured hostname

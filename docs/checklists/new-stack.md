@@ -181,7 +181,7 @@ Verify:
 - tailnet route does not set `tls=true` or a `certresolver`; the Tailscale Service terminates TLS
 - shared auth middleware is applied to all routes unless explicitly exempted
 - the application needs no base-path setting; each app is served from the root of its own Service hostname
-- the Tailscale Service is defined and the tagged host advertisement is approved
+- the Tailscale Service is defined in `gateway/tailscale/serve.json` and the tagged `gateway_tailscale` host advertisement is approved
 
 A local hostname is not inherently LAN-restricted. Use `lan-only@file` only when the route is intentionally restricted to local networks.
 
@@ -374,7 +374,7 @@ Verify:
 - public and local hostnames resolve as intended
 - tailnet URL resolves and loads from another tailnet peer: `https://<APP_HOST>.<TAILSCALE_DOMAIN>/`
 - HTTPS works
-- public and local routes load through Traefik; the tailnet route loads through its Tailscale Service and Traefik
+- public and local routes load through Traefik; the tailnet route loads through `gateway_tailscale`, its Tailscale Service, and Traefik
 - auth works if enabled
 
 ### LAN-only app

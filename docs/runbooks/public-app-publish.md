@@ -121,7 +121,7 @@ Verify labels on routed service:
 - shared auth middleware on all routes (unless a documented exemption applies)
 - all three routers target the shared `${APP_ID}` service
 - no `PathPrefix`, `StripPrefix`, or application base-path change is used
-- the Tailscale Service is defined and the tagged host advertisement is approved
+- the Tailscale Service is defined in `gateway/tailscale/serve.json` and the tagged `gateway_tailscale` host advertisement is approved
 
 Ensure:
 - service is attached to `proxy`
@@ -189,7 +189,7 @@ If DNS works but service does not:
 
 Tailnet routes do not use Cloudflare DNS, Cloudflare Tunnel ingress, or a
 Cloudflare certificate. They resolve through per-service MagicDNS names and are
-served by Tailscale Services.
+served by Tailscale Services hosted by `gateway_tailscale`.
 
 ---
 

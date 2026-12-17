@@ -13,12 +13,17 @@ document.
 
 ## Architecture
 
-* Tailscale runs on the Ubuntu 24.04 WSL2 host as node `docker`.
+* The Ubuntu 24.04 WSL2 host runs `tailscaled` as node `docker` for
+  administration and Tailscale SSH. It must not host application Services or
+  bind HTTPS on port 443.
+* The `gateway_tailscale` container in the `gateway` Compose stack is the
+  tagged Tailscale Service host. It runs in userspace networking mode with a
+  persistent state volume.
 * Application traffic uses one Tailscale Service per app or UI, each with its
   own MagicDNS hostname: `<service>.liger-lydian.ts.net`.
 * Each Tailscale Service terminates HTTPS with a Tailscale-managed certificate
-  and forwards HTTP to Traefik's localhost-only `tailscale` entrypoint at
-  `http://127.0.0.1:8080`.
+  and forwards HTTP to Traefik's internal `tailscale` entrypoint at
+  `http://gateway_traefik:8080` over the Docker `proxy` network.
 * Traefik matches the exact Service hostname at root. No `PathPrefix`,
   `StripPrefix`, or application `BaseUrl` is required.
 * Existing Cloudflare DNS-01 certificates and Cloudflare Tunnel/LAN routes
@@ -31,8 +36,9 @@ Tailnet traffic path:
 ```text
 Tailscale client
 -> MagicDNS: <service>.liger-lydian.ts.net
--> Tailscale Service :443 (TLS termination)
--> Traefik tailscale entrypoint 127.0.0.1:8080 (HTTP)
+-> gateway_tailscale :443 (TLS termination)
+-> Docker proxy network
+-> Traefik tailscale entrypoint gateway_traefik:8080 (HTTP)
 -> target service
 ```
 
@@ -70,9 +76,12 @@ Cloudflare-backed landing catalog.
 
 ## Current Migration Status
 
-* The `docker` node is tagged with `tag:docker-services`.
+* The `docker` host node is tagged with `tag:docker-services` and retains
+  Tailscale SSH for administration.
 * Tailscale policy defines `tag:docker-services`, `tag:docker-service`, the
   Service auto-approver, and SSH access to the tagged host.
+* `gateway_tailscale` is the tagged Service-host sidecar configured in
+  `gateway/compose.yml`.
 * Active Services:
 
   ```text
@@ -80,8 +89,8 @@ Cloudflare-backed landing catalog.
   svc:jellyfin
   ```
 
-* `gitea` and `jellyfin` have been redeployed with their Tailscale Service
-  routes and verified from a tailnet client.
+* `gitea` and `jellyfin` are configured in
+  `gateway/tailscale/serve.json` and verified from the Windows tailnet peer.
 * Jellyfin `BaseUrl` has been reset to empty and its local route is back at root.
 * Pending Service creation/advertisement and stack redeployment:
 
@@ -106,16 +115,21 @@ Cloudflare-backed landing catalog.
   ```
 
 * The `paperless` stack is currently stopped; its four Services are pending.
-* The legacy node-level `https://docker.liger-lydian.ts.net` Serve mapping
-  remains configured but has no application routes. Remove it after all
-  remaining Services are active.
+* The host-level `https://docker.liger-lydian.ts.net` Serve mapping and host
+  Service advertisements are retired. The `docker` node itself and Tailscale
+  SSH remain enabled.
 
 ---
 
 ## Source Of Truth
 
 * `shared/.env.global`: `TAILSCALE_DOMAIN=liger-lydian.ts.net`
-* `gateway/compose.yml`: Traefik HTTP-only `tailscale` entrypoint and port 8080
+* `shared/.env.secrets`: `TAILSCALE_AUTHKEY` for the tagged `gateway_tailscale`
+  Service-host identity
+* `gateway/compose.yml`: Traefik, the internal HTTP-only `tailscale` entrypoint
+  on port 8080, and the `gateway_tailscale` sidecar
+* `gateway/tailscale/serve.json`: Tailscale Service hostnames and their internal
+  Traefik upstream
 * app `compose.yml` files: public, local, and per-app Tailscale Service routers
 * `docs/policies/compose-contract.md`: default public/local/tailnet app template
 * `docs/policies/routing-contract.md`: tailnet routing requirements
@@ -126,13 +140,14 @@ Cloudflare-backed landing catalog.
 
 ## Host And Admin Setup
 
-Tailscale Services require a tag-based Service host and admin-console Service
-definitions.
+Tailscale Services require a tag-based sidecar identity and admin-console
+Service definitions. The host `docker` node remains the dedicated SSH and
+administration node.
 
-### 1. Tag the Docker host
+### 1. Keep the host node for administration and SSH
 
 Define or allow a host tag such as `tag:docker-services` in the tailnet policy
-file, then convert the `docker` node to a tagged identity:
+file. Keep the Ubuntu host configured as a tagged administration node:
 
 ```bash
 sudo tailscale up \
@@ -152,7 +167,42 @@ will no longer match. Add an SSH rule/check-mode grant for
 `tag:docker-services`, and verify Tailscale SSH from another tailnet device
 before removing local access.
 
-### 2. Define and approve Services
+The host node must not run `tailscale serve` for application Services or for
+`https://docker.liger-lydian.ts.net`. Those mappings belong to the gateway
+sidecar. Keep the host TUN configuration because Tailscale SSH continues to use
+it:
+
+```text
+d /dev/net 0755 root root -
+c /dev/net/tun 0600 root root - 10:200
+```
+
+Apply `/etc/tmpfiles.d/tailscale-tun.conf` with:
+
+```bash
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/tailscale-tun.conf
+```
+
+### 2. Authenticate the gateway sidecar
+
+Create a non-ephemeral Tailscale auth key tagged `tag:docker-services` and add
+it to `shared/.env.secrets`:
+
+```dotenv
+TAILSCALE_AUTHKEY=tskey-auth-...
+```
+
+Deploy the gateway stack:
+
+```bash
+stack up gateway
+```
+
+The sidecar authenticates as a distinct node (`gateway-tailscale`), persists
+state in the `gateway_tailscale-state` volume, and uses userspace networking.
+It needs no privileged mode, host networking, or `/dev/net/tun`.
+
+### 3. Define and approve Services
 
 In the Tailscale admin console, create one Service per row in the inventory
 above with endpoint `tcp:443`. Services can be tagged for auto-approval.
@@ -167,56 +217,77 @@ Example auto-approver:
 }
 ```
 
-If auto-approval is not configured, approve the `docker` host advertisement on
-each Service page. Services may also need an access grant for the intended
-users/devices.
+If auto-approval is not configured, approve the `gateway-tailscale` host
+advertisement on each Service page. Services may also need an access grant for
+the intended users/devices.
 
-### 3. Configure Service forwarding
+### 4. Configure Service forwarding
 
-Run once on the Ubuntu host after the Services are defined:
+Add each Service to `gateway/tailscale/serve.json` with its Service hostname and
+the internal Traefik upstream:
 
-```bash
-for svc in \
-  gitea homeassistant immich jellyfin landing metube nextcloud \
-  nodecast-tv paperless paperless-ai paperless-gpt paperless-llm \
-  qbittorrent syncthing transkun yt2midi yt2midi-v2 yt2midi-v3 ytptube
-do
-  sudo tailscale serve --service="svc:${svc}" --https=443 http://127.0.0.1:8080
-done
+```json
+"svc:jellyfin": {
+  "TCP": {
+    "443": {
+      "HTTPS": true
+    }
+  },
+  "Web": {
+    "jellyfin.liger-lydian.ts.net:443": {
+      "Handlers": {
+        "/": {
+          "Proxy": "http://gateway_traefik:8080"
+        }
+      }
+    }
+  }
+}
 ```
 
-Tailscale automatically provisions and renews the HTTPS certificate for each
-Service hostname. No Cloudflare DNS or ACME configuration is involved.
+Recreate the gateway stack after changing `serve.json`:
+
+```bash
+stack up gateway
+```
+
+Containerboot applies the Serve configuration and auto-advertises each defined
+Service. Tailscale automatically provisions and renews the HTTPS certificate
+for each Service hostname. No Cloudflare DNS or ACME configuration is involved.
 
 Verify:
 
 ```bash
-tailscale serve status
-tailscale status --json | jq '.Self.CapMap."service-host"'
+stack ps gateway
+docker exec gateway_tailscale tailscale serve status
+docker exec gateway_tailscale tailscale status --json | jq '.Self.CapMap."service-host"'
 ```
 
-After per-Service routes are working, remove the old node-level Serve mapping:
+### 5. Retire the host application mappings
+
+After the sidecar routes are verified from another tailnet peer, remove the
+host's application Service and node-level HTTPS mappings:
 
 ```bash
+sudo tailscale serve clear svc:jellyfin
+sudo tailscale serve clear svc:gitea
 sudo tailscale serve --https=443 off
 ```
 
-The `docker` node remains available for administration and Tailscale SSH.
+These commands do not remove the `docker` node, its MagicDNS name, or Tailscale
+SSH. Verify that `tailscale status` still shows `docker` and that SSH remains
+available.
 
-### 4. Cut over the repositories
+### 6. Cut over application stacks
 
-For each remaining Service:
+For each additional Service:
 
 1. Define and approve the Service.
-2. Advertise it from Ubuntu with `tailscale serve`.
+2. Add it to `gateway/tailscale/serve.json`.
 3. Run `stack up <stack>` to recreate the app with its Service route.
-4. Test the Service URL from another tailnet peer.
-5. Confirm the existing Cloudflare and LAN routes are unchanged.
-
-Jellyfin's `BaseUrl` has already been reset to empty, and the `gitea` and
-`jellyfin` stacks have been redeployed. Remove the legacy node-level
-`docker.liger-lydian.ts.net` Serve mapping after the remaining Services are
-active.
+4. Run `stack up gateway` to apply the Service host configuration.
+5. Test the Service URL from another tailnet peer.
+6. Confirm the existing Cloudflare and LAN routes are unchanged.
 
 ---
 
@@ -239,6 +310,8 @@ Rules:
 * Do not add TLS or certificate-resolver labels; the Tailscale Service
   terminates TLS.
 * Do not use `PathPrefix`, `StripPrefix`, or application base-path settings.
+* Add the Service to `gateway/tailscale/serve.json` with upstream
+  `http://gateway_traefik:8080`.
 * Define and approve the Tailscale Service before deploying the route.
 * Use the shared Authentik middleware unless omission is documented as a known
   exception.
@@ -247,8 +320,9 @@ Rules:
 
 ## Critical Constraints
 
-* Docker Desktop runs containers outside the Ubuntu WSL2 network namespace. Do
-  not bind Traefik to the host's Tailscale IP.
+* Docker Desktop publishes Traefik on the WSL host's wildcard `*:443` listener.
+  Do not host application Tailscale Services on the Ubuntu host on port 443;
+  keep that listener in the `gateway_tailscale` container namespace.
 * A curl from the Ubuntu host to a Service hostname can hit Docker Desktop's
   wildcard 443 listener. Test Service URLs from another tailnet peer, such as
   Windows `curl.exe`.
@@ -260,7 +334,8 @@ Rules:
   which remains served through Cloudflare. Transport and certificates are
   Cloudflare-independent, but proxy-layer authentication is not until Authentik
   is exposed through a tailnet Service or an app exemption is documented.
-* `/etc/tmpfiles.d/tailscale-tun.conf` persists `/dev/net/tun`:
+* `/etc/tmpfiles.d/tailscale-tun.conf` persists `/dev/net/tun` for the host
+  `tailscaled` node used by Tailscale SSH:
 
   ```text
   d /dev/net 0755 root root -
@@ -268,16 +343,16 @@ Rules:
   ```
 
 * The Windows Task Scheduler task `Start Ubuntu WSL for Tailscale` starts Ubuntu
-  and `tailscaled` at logon. Verify it after the next Windows reboot.
+  and the host `tailscaled` at logon. Verify both host SSH and the
+  `gateway_tailscale` container after the next Windows reboot.
 
 ---
 
-## Migration Cleanup Completed
+## Host Cutover State
 
-* Removed the containerized `gateway_tailscale` service and
-  `gateway_tailscale-state` volume.
-* Deleted `gateway/tailscale/serve.json`.
+* The legacy host-level `https://docker.liger-lydian.ts.net` Serve mapping and
+  host Service advertisements are retired.
+* The `docker` node remains available for Tailscale SSH and administration.
 * Removed the obsolete `jellyfin.tailscale.timopoly.com` Cloudflare DNS-only
   record.
 * Deleted the old `jellyfin-tailscale` tailnet node.
-* Removed the unused `TAILSCALE_AUTHKEY` from `shared/.env.secrets`.

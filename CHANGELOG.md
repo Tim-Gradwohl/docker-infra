@@ -14,6 +14,21 @@
 - Do not include full procedures, incident reports, or trivial formatting changes.
 - Use only the sections that apply: `Added`, `Changed`, `Fixed`, `Removed`, `Notes`.
 
+## 3.9.87 Gateway Tailscale Service-host sidecar
+
+### Added
+- `gateway` now runs `gateway_tailscale` as a tagged, userspace Tailscale Service host with persistent state and `gateway/tailscale/serve.json`
+- `svc:gitea` and `svc:jellyfin` are defined as sidecar-hosted Services forwarding to `gateway_traefik:8080`
+
+### Changed
+- tailnet application HTTPS is handled inside the `gateway_tailscale` container namespace so it no longer conflicts with Docker Desktop's host `*:443` listener
+- the Ubuntu host `docker` node is retained for administration and Tailscale SSH but no longer hosts application Services or the legacy `https://docker.liger-lydian.ts.net` Serve mapping
+- `gateway` no longer publishes port 8080 on the host
+
+### Notes
+- `TAILSCALE_AUTHKEY` is required in `shared/.env.secrets` and must belong to a non-ephemeral key tagged `tag:docker-services`
+- new Tailscale Services must be added to `gateway/tailscale/serve.json` and approved in the Tailscale admin console
+
 ## 3.9.86 Per-App Tailscale Services Architecture
 
 ### Changed

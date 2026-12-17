@@ -1,0 +1,36 @@
+{
+  "Services": {
+    "svc:gitea": {
+      "TCP": {
+        "443": {
+          "HTTPS": true
+        }
+      },
+      "Web": {
+        "gitea.liger-lydian.ts.net:443": {
+          "Handlers": {
+            "/": {
+              "Proxy": "http://gateway_traefik:8080"
+            }
+          }
+        }
+      }
+    },
+    "svc:jellyfin": {
+      "TCP": {
+        "443": {
+          "HTTPS": true
+        }
+      },
+      "Web": {
+        "jellyfin.liger-lydian.ts.net:443": {
+          "Handlers": {
+            "/": {
+              "Proxy": "http://gateway_traefik:8080"
+            }
+          }
+        }
+      }
+    }
+  }
+}

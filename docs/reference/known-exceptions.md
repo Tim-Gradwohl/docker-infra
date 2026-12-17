@@ -103,14 +103,14 @@ Use this format for each entry:
 - **Files:** `apps/jellyfin/compose.yml`, `apps/jellyfin/README.md`
 - **Reason:** Jellyfin web and native clients authenticate directly against Jellyfin; the remote route is reachable only through the `jellyfin` Tailscale Service
 - **Risk:** tailnet members can reach the Jellyfin Service without proxy-layer Authentik and rely on Tailscale grants/ACLs plus Jellyfin application authentication
-- **Guardrails:** only `jellyfin.liger-lydian.ts.net` omits shared auth; the local route retains Authentik; the Tailscale Service terminates HTTPS using a Tailscale-managed certificate and forwards HTTP only to Traefik's localhost-bound `tailscale` entrypoint; the tailnet route has no Cloudflare DNS, certificate, or Tunnel dependency; the stack does not publish container ports
+- **Guardrails:** only `jellyfin.liger-lydian.ts.net` omits shared auth; the local route retains Authentik; the Tailscale Service terminates HTTPS using a Tailscale-managed certificate and forwards HTTP only to Traefik's internal `gateway_traefik:8080` entrypoint through `gateway_tailscale`; the tailnet route has no Cloudflare DNS, certificate, or Tunnel dependency; the stack does not publish container ports
 
 #### Stack: gateway
 - **Exception type:** intentional published HTTP(S) ports and Docker socket access
 - **Files:** `gateway/compose.yml`, `gateway/README.md`
-- **Reason:** Gateway is the designated ingress component; Traefik must publish public/LAN entrypoint ports, expose a localhost-only HTTP entrypoint for host Tailscale Services, and access the Docker provider
+- **Reason:** Gateway is the designated ingress component; Traefik must publish public/LAN entrypoint ports and access the Docker provider, while the `gateway_tailscale` sidecar joins `proxy` to reach Traefik's internal tailnet entrypoint
 - **Risk:** this component has the highest exposure in the repo and broad visibility into routed services
-- **Guardrails:** Traefik publishes 80/443 for public/LAN ingress and 8080 only on `127.0.0.1` for Tailscale Services; the tailnet entrypoint is HTTP-only because each Tailscale Service terminates TLS before forwarding; Docker socket access is read-only; the role and exposure model are documented
+- **Guardrails:** Traefik publishes 80/443 for public/LAN ingress and does not publish 8080; `gateway_tailscale` publishes no host ports, uses userspace networking without host-network or TUN access, and reaches `gateway_traefik:8080` only over `proxy`; the tailnet entrypoint is HTTP-only because each Tailscale Service terminates TLS before forwarding; Docker socket access is read-only; the role and exposure model are documented
 
 ---
 

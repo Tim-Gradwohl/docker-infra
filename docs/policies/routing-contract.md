@@ -40,19 +40,21 @@ Client -> LAN DNS / local hostname -> Traefik -> middleware -> target service
 
 ### Tailnet-only app path
 
-Tailscale client -> MagicDNS (`<service>.<tailnet>.ts.net`) -> host Tailscale
-Service (TLS termination) -> Traefik HTTP-only tailnet entrypoint on localhost
--> target service
+Tailscale client -> MagicDNS (`<service>.<tailnet>.ts.net`) ->
+`gateway_tailscale` Service host (TLS termination) -> Traefik HTTP-only tailnet
+entrypoint on `gateway_traefik:8080` -> target service
 
 Requirements:
 
-- Tailscale runs on the host rather than in a gateway container
-- the Tailscale host device uses a tag-based identity and is approved as a
-  Tailscale Service host
+- Application Service hosting runs in the `gateway_tailscale` container rather
+  than the Ubuntu host, avoiding Docker Desktop's host `*:443` listener; the
+  host `tailscaled` node remains for administration and Tailscale SSH
+- the `gateway_tailscale` identity uses a tag-based auth key and is approved as
+  a Tailscale Service host
 - each app uses a dedicated Tailscale Service with a unique MagicDNS hostname
   and a Tailscale-managed certificate
 - the Tailscale Service terminates TLS and forwards HTTP to a dedicated Traefik
-  entrypoint published only on `127.0.0.1`
+  entrypoint reachable only over the Docker `proxy` network
 - services are matched by their full Service hostname at root; do not add
   `PathPrefix` or `StripPrefix`
 - tailnet routes do not depend on Cloudflare DNS, Cloudflare Tunnel ingress, or
@@ -284,7 +286,8 @@ Rules:
 - use a unique Service name per routed app/UI; do not share one tailnet hostname
   across multiple apps
 - route by exact `Host()` at the root; do not use `PathPrefix` or `StripPrefix`
-- define and approve the Tailscale Service and tagged host in the admin console
+- define the Service in `gateway/tailscale/serve.json`, then approve the tagged
+  `gateway_tailscale` host in the Tailscale admin console
 - do not create per-app Cloudflare DNS records or certificates for tailnet routes
 - applications do not need base-path or subpath support
 
@@ -311,8 +314,8 @@ Do not assume LAN-only services need TLS unless the repo explicitly uses it for 
 Use:
 - `tailscale`
 
-This entrypoint is HTTP-only and reachable only from host Tailscale Services via
-`127.0.0.1:8080`.
+This entrypoint is HTTP-only and reachable only from the `gateway_tailscale`
+Service-host sidecar via `gateway_traefik:8080` on the Docker `proxy` network.
 
 ---
 

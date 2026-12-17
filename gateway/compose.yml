@@ -1,6 +1,37 @@
 name: gateway
 
 services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    container_name: gateway_tailscale
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+    environment:
+      - TS_AUTHKEY=${TAILSCALE_AUTHKEY:?TAILSCALE_AUTHKEY is required}
+      - TS_AUTH_ONCE=true
+      - TS_HOSTNAME=gateway-tailscale
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=true
+      - TS_ACCEPT_DNS=false
+      - TS_SERVE_CONFIG=/config/serve.json
+      - TS_EXPERIMENTAL_SERVICE_AUTO_ADVERTISEMENT=true
+
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro
+
+    networks:
+      - proxy
+
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
   traefik:
     image: traefik:v3.6.4
     container_name: gateway_traefik
@@ -55,8 +86,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      # Host-level Tailscale Serve proxies HTTPS here over loopback; not the dashboard
-      - "127.0.0.1:8080:8080"
 
     environment:
       # Cloudflare API token for DNS-01 challenge
@@ -101,6 +130,9 @@ services:
       # Force wildcard certificate request
       - traefik.http.routers.traefik-secure.tls.domains[0].main=${PUBLIC_DOMAIN}
       - traefik.http.routers.traefik-secure.tls.domains[0].sans=*.${PUBLIC_DOMAIN}
+
+volumes:
+  tailscale-state:
 
 networks:
   proxy:

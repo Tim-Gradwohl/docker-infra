@@ -203,7 +203,7 @@ Service:
 - use the shared auth middleware unless a documented exception applies
 - applications do not need a base-path setting; each app is served from its own root URL
 - do not add Cloudflare DNS, certificate, or Tunnel dependencies
-- the Tailscale host device must be tagged, and the Service must be defined and approved in the Tailscale admin console
+- the `gateway_tailscale` Service-host identity must be tagged, and the Service must be defined in `gateway/tailscale/serve.json` and approved in the Tailscale admin console
 
 The default template creates all three routes for new public apps. Existing
 apps are migrated separately.
@@ -617,7 +617,7 @@ For public apps:
 - auth middleware is correct
 - new apps expose the public, local, and tailnet routes unless an exception is documented
 - the tailnet route uses `entrypoints=tailscale`, a dedicated Service hostname, and no TLS/certresolver or path-prefix labels
-- the Tailscale Service is defined and the tagged host advertisement is approved
+- the Tailscale Service is defined in `gateway/tailscale/serve.json` and the tagged `gateway_tailscale` host advertisement is approved
 - no direct `ports:` bypass exists
 
 For LAN-only apps:
