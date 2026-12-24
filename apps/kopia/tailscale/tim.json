@@ -1,0 +1,7 @@
+{
+  "TCP": {
+    "443": {
+      "TCPForward": "kopia-tim:51515"
+    }
+  }
+}

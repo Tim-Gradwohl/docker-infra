@@ -72,6 +72,25 @@ Tailscale Service hostnames are excluded from per-app `service.meta.json`.
 That metadata remains scoped to public and local hostnames used by the
 Cloudflare-backed landing catalog.
 
+### Kopia Node-Sharing Nodes
+
+The `apps/kopia` stack runs dedicated tailnet nodes outside the shared
+`gateway_tailscale` Service-host model:
+
+| Node | Member | Forwarding |
+| :--- | :--- | :--- |
+| `kopia-tim` | Tim | tailnet TCP 443 -> internal `kopia-tim:51515` |
+| `kopia-katharina` | Katharina | tailnet TCP 443 -> internal `kopia-katharina:51515` |
+
+Each node is a tagged `tag:kopia` userspace Tailscale sidecar with its own
+persistent state and a private Docker network shared only with its Kopia
+container. The nodes are shared individually to each family member's Tailscale
+account, not into the homelab tailnet.
+
+The nodes are excluded from the Tailscale Service inventory and
+`service.meta.json`; they are not routed through Traefik. Verify the server
+tailnet grants allow `autogroup:shared` to `tag:kopia` only on TCP port 443.
+
 ---
 
 ## Current Migration Status

@@ -14,6 +14,22 @@
 - Do not include full procedures, incident reports, or trivial formatting changes.
 - Use only the sections that apply: `Added`, `Changed`, `Fixed`, `Removed`, `Notes`.
 
+## 3.9.88 Kopia family backup stack
+
+### Added
+- `kopia` runs independent Kopia repository servers for `tim` and `katharina`, with local storage at `/mnt/d/Docker/kopia`
+- each member has a dedicated userspace Tailscale node (`kopia-tim`, `kopia-katharina`) that forwards private TCP port 443 to the member-specific Kopia TLS/gRPC service
+- Kopia bootstrap initializes the repository, enables repository ACLs, persists its self-signed TLS certificate, and exposes the certificate fingerprint for client verification
+
+### Changed
+- `stack` now loads `shared/.env.secrets` for the `kopia` stack
+- the routing exception and Tailscale network reference document the node-sharing model outside the shared gateway
+
+### Notes
+- no host ports, Traefik routes, Authentik middleware, Cloudflare ingress, or SFTPGo are used
+- `KOPIA_TAILSCALE_AUTHKEY`, `KOPIA_TIM_REPO_PASSWORD`, and `KOPIA_KATHARINA_REPO_PASSWORD` are required in `shared/.env.secrets`
+- Tailscale nodes must be created with a key tagged `tag:kopia` and shared individually with the intended family member
+
 ## 3.9.87 Gateway Tailscale Service-host sidecar
 
 ### Added

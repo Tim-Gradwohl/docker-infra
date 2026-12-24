@@ -112,6 +112,13 @@ Use this format for each entry:
 - **Risk:** this component has the highest exposure in the repo and broad visibility into routed services
 - **Guardrails:** Traefik publishes 80/443 for public/LAN ingress and does not publish 8080; `gateway_tailscale` publishes no host ports, uses userspace networking without host-network or TUN access, and reaches `gateway_traefik:8080` only over `proxy`; the tailnet entrypoint is HTTP-only because each Tailscale Service terminates TLS before forwarding; Docker socket access is read-only; the role and exposure model are documented
 
+#### Stack: kopia
+- **Exception type:** tailnet-only direct L4 access outside Traefik and Authentik
+- **Files:** `apps/kopia/compose.yml`, `apps/kopia/README.md`, `apps/kopia/tailscale/`
+- **Reason:** Kopia repository-server mode requires TLS/gRPC and each family member needs an independently shared Tailscale node; routing shared family nodes through the homelab Traefik would broaden their reachable surface and Kopia cannot terminate TLS through the existing HTTP-only tailnet proxy model
+- **Risk:** shared family users can reach port 443 on their assigned Kopia node directly and rely on Tailscale grants plus Kopia authentication
+- **Guardrails:** no container publishes a host port; each Tailscale sidecar is userspace-only and forwards only TCP 443 to its own Kopia container on a member-specific Docker network; Kopia runs with its HTML UI and control API disabled; Kopia TLS/gRPC remains end-to-end and clients pin the server certificate fingerprint; the server tailnet grant restricts shared users to `tag:kopia` port 443; one repository, node, and credential set is used per family member
+
 ---
 
 ## Candidate exception categories

@@ -95,6 +95,7 @@ __pycache__/
 
 # Per-app env files (non-secret)
 **/.env
+!apps/kopia/.env
 !apps/paperless/.env
 
 

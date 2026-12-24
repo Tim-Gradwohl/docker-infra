@@ -1,0 +1,138 @@
+name: ${APP_ID}
+
+services:
+  kopia-tim:
+    image: kopia/kopia:${KOPIA_VERSION:?set in apps/kopia/.env}
+    container_name: ${APP_ID}_kopia_tim
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      kopia-tim-tailscale:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+      KOPIA_CONFIG_PATH: /app/config/repository.config
+      KOPIA_CACHE_DIRECTORY: /app/cache
+      KOPIA_LOG_DIR: /app/logs
+      KOPIA_CHECK_FOR_UPDATES: "false"
+      KOPIA_PERSIST_CREDENTIALS_ON_CONNECT: "false"
+      KOPIA_PASSWORD: ${KOPIA_TIM_REPO_PASSWORD:?set in shared/.env.secrets}
+      KOPIA_PUBLIC_HOST: kopia-tim.${TAILSCALE_DOMAIN:?TAILSCALE_DOMAIN is required}
+      KOPIA_SERVER_IDENTITY: kopia-server
+      KOPIA_SERVER_IDENTITY_HOST: kopia-tim
+    entrypoint: ["/bin/sh", "/usr/local/bin/start-kopia.sh"]
+    volumes:
+      - "${KOPIA_STORAGE_ROOT:?set in apps/kopia/.env}/tim:/repository"
+      - ./data/tim/config:/app/config
+      - ./data/tim/cache:/app/cache
+      - ./data/tim/logs:/app/logs
+      - ./data/tim/tls:/app/tls
+      - ./scripts/start-kopia.sh:/usr/local/bin/start-kopia.sh:ro
+    networks:
+      - tim
+    healthcheck:
+      test: ["CMD-SHELL", "curl -ksS --max-time 5 -o /dev/null https://127.0.0.1:51515/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  kopia-tim-tailscale:
+    image: tailscale/tailscale:${TAILSCALE_VERSION:?set in apps/kopia/.env}
+    container_name: ${APP_ID}_tailscale_tim
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TS_AUTHKEY: ${KOPIA_TAILSCALE_AUTHKEY:?set in shared/.env.secrets}
+      TS_AUTH_ONCE: "true"
+      TS_HOSTNAME: kopia-tim
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_ACCEPT_DNS: "false"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - kopia-tim-tailscale-state:/var/lib/tailscale
+      - ./tailscale/tim.json:/config/serve.json:ro
+    networks:
+      - tim
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  kopia-katharina:
+    image: kopia/kopia:${KOPIA_VERSION:?set in apps/kopia/.env}
+    container_name: ${APP_ID}_kopia_katharina
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      kopia-katharina-tailscale:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+      KOPIA_CONFIG_PATH: /app/config/repository.config
+      KOPIA_CACHE_DIRECTORY: /app/cache
+      KOPIA_LOG_DIR: /app/logs
+      KOPIA_CHECK_FOR_UPDATES: "false"
+      KOPIA_PERSIST_CREDENTIALS_ON_CONNECT: "false"
+      KOPIA_PASSWORD: ${KOPIA_KATHARINA_REPO_PASSWORD:?set in shared/.env.secrets}
+      KOPIA_PUBLIC_HOST: kopia-katharina.${TAILSCALE_DOMAIN:?TAILSCALE_DOMAIN is required}
+      KOPIA_SERVER_IDENTITY: kopia-server
+      KOPIA_SERVER_IDENTITY_HOST: kopia-katharina
+    entrypoint: ["/bin/sh", "/usr/local/bin/start-kopia.sh"]
+    volumes:
+      - "${KOPIA_STORAGE_ROOT:?set in apps/kopia/.env}/katharina:/repository"
+      - ./data/katharina/config:/app/config
+      - ./data/katharina/cache:/app/cache
+      - ./data/katharina/logs:/app/logs
+      - ./data/katharina/tls:/app/tls
+      - ./scripts/start-kopia.sh:/usr/local/bin/start-kopia.sh:ro
+    networks:
+      - katharina
+    healthcheck:
+      test: ["CMD-SHELL", "curl -ksS --max-time 5 -o /dev/null https://127.0.0.1:51515/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  kopia-katharina-tailscale:
+    image: tailscale/tailscale:${TAILSCALE_VERSION:?set in apps/kopia/.env}
+    container_name: ${APP_ID}_tailscale_katharina
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TS_AUTHKEY: ${KOPIA_TAILSCALE_AUTHKEY:?set in shared/.env.secrets}
+      TS_AUTH_ONCE: "true"
+      TS_HOSTNAME: kopia-katharina
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_ACCEPT_DNS: "false"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - kopia-katharina-tailscale-state:/var/lib/tailscale
+      - ./tailscale/katharina.json:/config/serve.json:ro
+    networks:
+      - katharina
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+networks:
+  tim:
+    driver: bridge
+  katharina:
+    driver: bridge
+
+volumes:
+  kopia-tim-tailscale-state:
+  kopia-katharina-tailscale-state:
